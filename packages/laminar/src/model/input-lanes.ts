@@ -22,6 +22,13 @@ const punctuationPattern = /^[\p{P}\s]+$/u;
 
 const isDigit = (unit: string) => unit >= "0" && unit <= "9";
 
+const prefixText: InputGlyph = { kind: "text", role: "prefix" };
+const bodyText: InputGlyph = { kind: "text", role: "body" };
+const suffixText: InputGlyph = { kind: "text", role: "suffix" };
+const bodyDigit: InputGlyph = { kind: "digit", role: "body" };
+const bodyGroup: InputGlyph = { kind: "group", role: "body" };
+const bodyDecimal: InputGlyph = { kind: "decimal", role: "body" };
+
 const getLocaleSeparators = (locale?: string): LocaleSeparators => {
   if (!locale || typeof Intl === "undefined" || !Intl.NumberFormat) return {};
 
@@ -41,51 +48,49 @@ const getLocaleSeparators = (locale?: string): LocaleSeparators => {
   }
 };
 
-const getDecimalIndex = (
-  units: readonly string[],
-  firstDigit: number,
-  lastNumericIndex: number,
-  separators: LocaleSeparators,
-) => {
-  const decimalSymbol = separators.decimal;
-  if (decimalSymbol) {
-    const indexes = units.flatMap((unit, index) =>
-      index > firstDigit &&
-      index <= lastNumericIndex &&
-      unit === decimalSymbol
-        ? [index]
-        : [],
-    );
-    return indexes.length === 1 ? indexes[0] : -1;
-  }
-
-  for (let index = lastNumericIndex; index > firstDigit; index -= 1) {
-    const unit = units[index];
-    if (unit !== "." && unit !== ",") continue;
-    const occurrences = units.filter((candidate) => candidate === unit).length;
-    if (occurrences === 1) return index;
-  }
-
-  return -1;
-};
-
 export const classifyInputUnits = (
   units: readonly string[],
   locale?: string,
 ): readonly InputGlyph[] => {
-  const firstDigit = units.findIndex(isDigit);
+  const separators = getLocaleSeparators(locale);
+  let firstDigit = -1;
   let lastDigit = -1;
-  for (let index = units.length - 1; index >= 0; index -= 1) {
-    if (isDigit(units[index])) {
+  let commaCount = 0;
+  let periodCount = 0;
+  let lastComma = -1;
+  let lastPeriod = -1;
+  let invalidBetweenDigits = false;
+  let numericBody = true;
+
+  for (let index = 0; index < units.length; index += 1) {
+    const unit = units[index];
+    if (isDigit(unit)) {
+      if (firstDigit < 0) firstDigit = index;
+      if (lastDigit >= 0 && invalidBetweenDigits) numericBody = false;
       lastDigit = index;
-      break;
+      invalidBetweenDigits = false;
+    } else if (unit === ",") {
+      commaCount += 1;
+      lastComma = index;
+    } else if (unit === ".") {
+      periodCount += 1;
+      lastPeriod = index;
+    }
+
+    if (
+      lastDigit >= 0 &&
+      !isDigit(unit) &&
+      unit !== separators.decimal &&
+      unit !== separators.group &&
+      !punctuationPattern.test(unit)
+    ) {
+      invalidBetweenDigits = true;
     }
   }
   if (firstDigit < 0 || lastDigit < firstDigit) {
-    return units.map(() => ({ kind: "text", role: "body" }));
+    return units.map(() => bodyText);
   }
 
-  const separators = getLocaleSeparators(locale);
   let lastNumericIndex = lastDigit;
   while (lastNumericIndex + 1 < units.length) {
     const nextUnit = units[lastNumericIndex + 1];
@@ -100,35 +105,44 @@ export const classifyInputUnits = (
     lastNumericIndex += 1;
   }
 
-  const body = units.slice(firstDigit, lastNumericIndex + 1);
-  const numericBody = body.every(
-    (unit) =>
-      isDigit(unit) ||
-      unit === separators.decimal ||
-      unit === separators.group ||
-      punctuationPattern.test(unit),
-  );
+  if (!numericBody) return units.map(() => bodyText);
 
-  if (!numericBody) {
-    return units.map(() => ({ kind: "text", role: "body" }));
+  let decimalIndex = -1;
+  if (separators.decimal) {
+    let decimalCount = 0;
+    for (let index = firstDigit + 1; index <= lastNumericIndex; index += 1) {
+      if (units[index] === separators.decimal) {
+        decimalIndex = index;
+        decimalCount += 1;
+      }
+    }
+    if (decimalCount !== 1) decimalIndex = -1;
+  } else {
+    if (
+      periodCount === 1 &&
+      lastPeriod > firstDigit &&
+      lastPeriod <= lastNumericIndex
+    ) {
+      decimalIndex = lastPeriod;
+    }
+    if (
+      commaCount === 1 &&
+      lastComma > firstDigit &&
+      lastComma <= lastNumericIndex &&
+      lastComma > decimalIndex
+    ) {
+      decimalIndex = lastComma;
+    }
   }
 
-  const decimalIndex = getDecimalIndex(
-    units,
-    firstDigit,
-    lastNumericIndex,
-    separators,
-  );
-
-  return units.map((unit, index) => {
-    if (index < firstDigit) return { kind: "text", role: "prefix" };
-    if (index > lastNumericIndex) return { kind: "text", role: "suffix" };
-    if (isDigit(unit)) return { kind: "digit", role: "body" };
-    return {
-      kind: index === decimalIndex ? "decimal" : "group",
-      role: "body",
-    };
-  });
+  const glyphs: InputGlyph[] = [];
+  for (let index = 0; index < units.length; index += 1) {
+    if (index < firstDigit) glyphs.push(prefixText);
+    else if (index > lastNumericIndex) glyphs.push(suffixText);
+    else if (isDigit(units[index])) glyphs.push(bodyDigit);
+    else glyphs.push(index === decimalIndex ? bodyDecimal : bodyGroup);
+  }
+  return glyphs;
 };
 
 const pairSequenceEdges = (
@@ -137,28 +151,37 @@ const pairSequenceEdges = (
   matchOfNext: number[],
   previousKeys: readonly number[],
   canPair: (previousIndex: number, nextIndex: number) => boolean,
+  previousStart = 0,
+  previousEnd = previousIndexes.length,
+  nextStart = 0,
+  nextEnd = nextIndexes.length,
 ) => {
   let prefix = 0;
   while (
-    prefix < previousIndexes.length &&
-    prefix < nextIndexes.length &&
-    canPair(previousIndexes[prefix], nextIndexes[prefix])
+    previousStart + prefix < previousEnd &&
+    nextStart + prefix < nextEnd &&
+    canPair(
+      previousIndexes[previousStart + prefix],
+      nextIndexes[nextStart + prefix],
+    )
   ) {
-    matchOfNext[nextIndexes[prefix]] = previousKeys[previousIndexes[prefix]];
+    const previousIndex = previousIndexes[previousStart + prefix];
+    const nextIndex = nextIndexes[nextStart + prefix];
+    matchOfNext[nextIndex] = previousKeys[previousIndex];
     prefix += 1;
   }
 
   let suffix = 0;
   while (
-    suffix < previousIndexes.length - prefix &&
-    suffix < nextIndexes.length - prefix &&
+    suffix < previousEnd - previousStart - prefix &&
+    suffix < nextEnd - nextStart - prefix &&
     canPair(
-      previousIndexes[previousIndexes.length - 1 - suffix],
-      nextIndexes[nextIndexes.length - 1 - suffix],
+      previousIndexes[previousEnd - 1 - suffix],
+      nextIndexes[nextEnd - 1 - suffix],
     )
   ) {
-    const previousIndex = previousIndexes[previousIndexes.length - 1 - suffix];
-    const nextIndex = nextIndexes[nextIndexes.length - 1 - suffix];
+    const previousIndex = previousIndexes[previousEnd - 1 - suffix];
+    const nextIndex = nextIndexes[nextEnd - 1 - suffix];
     matchOfNext[nextIndex] = previousKeys[previousIndex];
     suffix += 1;
   }
@@ -184,42 +207,89 @@ const pairSequence = (
     return;
   }
 
-  const previousPrefix = previousIndexes.filter(
-    (index) => index < previousBoundary,
-  );
-  const nextPrefix = nextIndexes.filter((index) => index < nextBoundary);
-  const previousSuffix = previousIndexes.filter(
-    (index) => index >= previousBoundary,
-  );
-  const nextSuffix = nextIndexes.filter((index) => index >= nextBoundary);
-  pairSequenceEdges(
-    previousPrefix,
-    nextPrefix,
-    matchOfNext,
-    previousKeys,
-    canPair,
-  );
-  pairSequenceEdges(
-    previousSuffix,
-    nextSuffix,
-    matchOfNext,
-    previousKeys,
-    canPair,
-  );
-};
-
-const getDigitsBefore = (glyphs: readonly InputGlyph[], index: number) => {
-  let count = 0;
-  for (let cursor = 0; cursor < index; cursor += 1) {
-    if (glyphs[cursor]?.kind === "digit") count += 1;
+  let previousSplit = 0;
+  while (
+    previousSplit < previousIndexes.length &&
+    previousIndexes[previousSplit] < previousBoundary
+  ) {
+    previousSplit += 1;
   }
-  return count;
+  let nextSplit = 0;
+  while (
+    nextSplit < nextIndexes.length &&
+    nextIndexes[nextSplit] < nextBoundary
+  ) {
+    nextSplit += 1;
+  }
+  pairSequenceEdges(
+    previousIndexes,
+    nextIndexes,
+    matchOfNext,
+    previousKeys,
+    canPair,
+    0,
+    previousSplit,
+    0,
+    nextSplit,
+  );
+  pairSequenceEdges(
+    previousIndexes,
+    nextIndexes,
+    matchOfNext,
+    previousKeys,
+    canPair,
+    previousSplit,
+    previousIndexes.length,
+    nextSplit,
+    nextIndexes.length,
+  );
 };
 
-const getIntegerDigitCount = (glyphs: readonly InputGlyph[]) => {
-  const decimalIndex = glyphs.findIndex((glyph) => glyph.kind === "decimal");
-  const end = decimalIndex < 0 ? glyphs.length : decimalIndex;
-  return glyphs.slice(0, end).filter((glyph) => glyph.kind === "digit").length;
+type GlyphIndexes = {
+  readonly text: number[];
+  readonly decimals: number[];
+  readonly groups: number[];
+  readonly digits: number[];
+  readonly digitsBefore: number[];
+  readonly integerDigitCount: number;
+};
+
+const collectGlyphIndexes = (
+  glyphs: readonly InputGlyph[],
+): GlyphIndexes => {
+  const text: number[] = [];
+  const decimals: number[] = [];
+  const groups: number[] = [];
+  const digits: number[] = [];
+  const digitsBefore = new Array<number>(glyphs.length);
+  let integerDigitCount = 0;
+  let digitCount = 0;
+  let decimalIndex = -1;
+
+  for (let index = 0; index < glyphs.length; index += 1) {
+    const glyph = glyphs[index];
+    digitsBefore[index] = digitCount;
+
+    if (glyph.kind === "text") text.push(index);
+    else if (glyph.kind === "decimal") {
+      decimals.push(index);
+      if (decimalIndex < 0) decimalIndex = index;
+    } else if (glyph.kind === "group") groups.push(index);
+    else {
+      digits.push(index);
+      digitCount += 1;
+      if (decimalIndex < 0) integerDigitCount += 1;
+    }
+  }
+
+  return {
+    text,
+    decimals,
+    groups,
+    digits,
+    digitsBefore,
+    integerDigitCount,
+  };
 };
 
 const getUnitBoundary = (units: readonly string[], caretIndex: number) => {
@@ -258,57 +328,75 @@ const pairDigits = (
   nextUnits: readonly string[],
   previousIndexes: readonly number[],
   nextIndexes: readonly number[],
+  previousStart: number,
+  previousEnd: number,
+  nextStart: number,
+  nextEnd: number,
   matchOfNext: number[],
   previousKeys: readonly number[],
   previousBoundary?: number,
   nextBoundary?: number,
 ) => {
-  if (previousIndexes.length === nextIndexes.length) {
-    for (let index = 0; index < previousIndexes.length; index += 1) {
-      const previousIndex = previousIndexes[index];
-      const nextIndex = nextIndexes[index];
+  const previousCount = previousEnd - previousStart;
+  const nextCount = nextEnd - nextStart;
+  if (previousCount === nextCount) {
+    for (let offset = 0; offset < previousCount; offset += 1) {
+      const previousIndex = previousIndexes[previousStart + offset];
+      const nextIndex = nextIndexes[nextStart + offset];
       matchOfNext[nextIndex] = previousKeys[previousIndex];
     }
     return;
   }
 
+  let previousPrefixEnd = previousStart;
+  if (previousBoundary !== undefined) {
+    while (
+      previousPrefixEnd < previousEnd &&
+      previousIndexes[previousPrefixEnd] < previousBoundary
+    ) {
+      previousPrefixEnd += 1;
+    }
+  } else {
+    previousPrefixEnd = previousEnd;
+  }
+  let nextPrefixEnd = nextStart;
+  if (nextBoundary !== undefined) {
+    while (
+      nextPrefixEnd < nextEnd &&
+      nextIndexes[nextPrefixEnd] < nextBoundary
+    ) {
+      nextPrefixEnd += 1;
+    }
+  } else {
+    nextPrefixEnd = nextEnd;
+  }
+
   let prefix = 0;
-  const previousPrefixEnd =
-    previousBoundary === undefined
-      ? previousIndexes.length
-      : previousIndexes.findIndex((index) => index >= previousBoundary) < 0
-        ? previousIndexes.length
-        : previousIndexes.findIndex((index) => index >= previousBoundary);
-  const nextPrefixEnd =
-    nextBoundary === undefined
-      ? nextIndexes.length
-      : nextIndexes.findIndex((index) => index >= nextBoundary) < 0
-        ? nextIndexes.length
-        : nextIndexes.findIndex((index) => index >= nextBoundary);
   while (
-    prefix < previousPrefixEnd &&
-    prefix < nextPrefixEnd &&
-    previousUnits[previousIndexes[prefix]] === nextUnits[nextIndexes[prefix]]
+    previousStart + prefix < previousPrefixEnd &&
+    nextStart + prefix < nextPrefixEnd &&
+    previousUnits[previousIndexes[previousStart + prefix]] ===
+      nextUnits[nextIndexes[nextStart + prefix]]
   ) {
-    const previousIndex = previousIndexes[prefix];
-    const nextIndex = nextIndexes[prefix];
+    const previousIndex = previousIndexes[previousStart + prefix];
+    const nextIndex = nextIndexes[nextStart + prefix];
     matchOfNext[nextIndex] = previousKeys[previousIndex];
     prefix += 1;
   }
 
   let suffix = 0;
   while (
-    suffix < previousIndexes.length - prefix &&
-    suffix < nextIndexes.length - prefix &&
+    suffix < previousCount - prefix &&
+    suffix < nextCount - prefix &&
     (previousBoundary === undefined ||
-      previousIndexes[previousIndexes.length - 1 - suffix] >= previousBoundary) &&
+      previousIndexes[previousEnd - 1 - suffix] >= previousBoundary) &&
     (nextBoundary === undefined ||
-      nextIndexes[nextIndexes.length - 1 - suffix] >= nextBoundary) &&
-    previousUnits[previousIndexes[previousIndexes.length - 1 - suffix]] ===
-      nextUnits[nextIndexes[nextIndexes.length - 1 - suffix]]
+      nextIndexes[nextEnd - 1 - suffix] >= nextBoundary) &&
+    previousUnits[previousIndexes[previousEnd - 1 - suffix]] ===
+      nextUnits[nextIndexes[nextEnd - 1 - suffix]]
   ) {
-    const previousIndex = previousIndexes[previousIndexes.length - 1 - suffix];
-    const nextIndex = nextIndexes[nextIndexes.length - 1 - suffix];
+    const previousIndex = previousIndexes[previousEnd - 1 - suffix];
+    const nextIndex = nextIndexes[nextEnd - 1 - suffix];
     matchOfNext[nextIndex] = previousKeys[previousIndex];
     suffix += 1;
   }
@@ -329,19 +417,15 @@ export const reconcileInputLanes = (
     nextUnits,
     caretIndex,
   );
-  const previousText = previousGlyphs.flatMap((glyph, index) =>
-    glyph.kind === "text" ? [index] : [],
-  );
-  const nextText = nextGlyphs.flatMap((glyph, index) =>
-    glyph.kind === "text" ? [index] : [],
-  );
+  const previousIndexes = collectGlyphIndexes(previousGlyphs);
+  const nextIndexes = collectGlyphIndexes(nextGlyphs);
 
   const canPairText = (previousIndex: number, nextIndex: number) =>
     previousGlyphs[previousIndex].role === nextGlyphs[nextIndex].role &&
     previousUnits[previousIndex] === nextUnits[nextIndex];
   pairSequence(
-    previousText,
-    nextText,
+    previousIndexes.text,
+    nextIndexes.text,
     matchOfNext,
     previousKeys,
     canPairText,
@@ -349,15 +433,9 @@ export const reconcileInputLanes = (
     editBoundaries?.nextBoundary,
   );
 
-  const previousDecimals = previousGlyphs.flatMap((glyph, index) =>
-    glyph.kind === "decimal" ? [index] : [],
-  );
-  const nextDecimals = nextGlyphs.flatMap((glyph, index) =>
-    glyph.kind === "decimal" ? [index] : [],
-  );
   pairSequence(
-    previousDecimals,
-    nextDecimals,
+    previousIndexes.decimals,
+    nextIndexes.decimals,
     matchOfNext,
     previousKeys,
     (previousIndex, nextIndex) =>
@@ -366,67 +444,51 @@ export const reconcileInputLanes = (
     editBoundaries?.nextBoundary,
   );
 
-  const previousIntegerCount = getIntegerDigitCount(previousGlyphs);
-  const nextIntegerCount = getIntegerDigitCount(nextGlyphs);
-  const previousGroups = previousGlyphs.flatMap((glyph, index) =>
-    glyph.kind === "group" ? [index] : [],
-  );
-  const nextGroups = nextGlyphs.flatMap((glyph, index) =>
-    glyph.kind === "group" ? [index] : [],
-  );
-
-  if (previousIntegerCount === nextIntegerCount) {
+  if (
+    previousIndexes.integerDigitCount === nextIndexes.integerDigitCount
+  ) {
     pairSequence(
-      previousGroups,
-      nextGroups,
+      previousIndexes.groups,
+      nextIndexes.groups,
       matchOfNext,
       previousKeys,
       (previousIndex, nextIndex) =>
         previousUnits[previousIndex] === nextUnits[nextIndex] &&
-        getDigitsBefore(previousGlyphs, previousIndex) ===
-          getDigitsBefore(nextGlyphs, nextIndex),
+        previousIndexes.digitsBefore[previousIndex] ===
+          nextIndexes.digitsBefore[nextIndex],
       editBoundaries?.previousBoundary,
       editBoundaries?.nextBoundary,
     );
   }
 
-  const pairDigitPart = (fractional: boolean) => {
-    const previousDecimal = previousGlyphs.findIndex(
-      (glyph) => glyph.kind === "decimal",
-    );
-    const nextDecimal = nextGlyphs.findIndex(
-      (glyph) => glyph.kind === "decimal",
-    );
-    const previousDigits = previousGlyphs.flatMap((glyph, index) =>
-      glyph.kind === "digit" &&
-      (fractional
-        ? previousDecimal >= 0 && index > previousDecimal
-        : index < (previousDecimal < 0 ? previousGlyphs.length : previousDecimal))
-        ? [index]
-        : [],
-    );
-    const nextDigits = nextGlyphs.flatMap((glyph, index) =>
-      glyph.kind === "digit" &&
-      (fractional
-        ? nextDecimal >= 0 && index > nextDecimal
-        : index < (nextDecimal < 0 ? nextGlyphs.length : nextDecimal))
-        ? [index]
-        : [],
-    );
-    pairDigits(
-      previousUnits,
-      nextUnits,
-      previousDigits,
-      nextDigits,
-      matchOfNext,
-      previousKeys,
-      editBoundaries?.previousBoundary,
-      editBoundaries?.nextBoundary,
-    );
-  };
-
-  pairDigitPart(false);
-  pairDigitPart(true);
+  pairDigits(
+    previousUnits,
+    nextUnits,
+    previousIndexes.digits,
+    nextIndexes.digits,
+    0,
+    previousIndexes.integerDigitCount,
+    0,
+    nextIndexes.integerDigitCount,
+    matchOfNext,
+    previousKeys,
+    editBoundaries?.previousBoundary,
+    editBoundaries?.nextBoundary,
+  );
+  pairDigits(
+    previousUnits,
+    nextUnits,
+    previousIndexes.digits,
+    nextIndexes.digits,
+    previousIndexes.integerDigitCount,
+    previousIndexes.digits.length,
+    nextIndexes.integerDigitCount,
+    nextIndexes.digits.length,
+    matchOfNext,
+    previousKeys,
+    editBoundaries?.previousBoundary,
+    editBoundaries?.nextBoundary,
+  );
 
   let nextSeed = seed;
   const laneKeys = matchOfNext.map((key) => (key >= 0 ? key : nextSeed++));

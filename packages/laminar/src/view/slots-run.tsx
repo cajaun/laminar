@@ -1079,21 +1079,12 @@ export const SlotsRun = React.memo(
     }, [fromValue, usesReelStepMotion, leadLength, units, visibleValue]);
     const lastValueRef = useRef(visibleValue);
     const hasAnimatedRef = useRef(false);
-    // animate digit changes and reflow when the number of lanes changes
-    const structureSignature = useMemo(
-      () =>
-        units
-          .map((unit, index) => {
-            if (isInputMode) {
-              const glyph = inputGlyphs?.[index];
-              return `${glyph?.role ?? "body"}:${glyph?.kind ?? "text"}:${unit}`;
-            }
-            return isAsciiDigit(unit) ? "digit" : unit;
-          })
-          .join("\u0000"),
-      [inputGlyphs, isInputMode, units],
-    );
-    const previousStructureSignatureRef = useRef(structureSignature);
+    // animate digit changes and reposition lanes when the value length changes
+    const previousStructureRef = useRef({
+      isInputMode,
+      units,
+      glyphs: inputGlyphs,
+    });
     // measure the native text line when callers omit font size
     const flattenedTextStyle = StyleSheet.flatten(textStyle);
     const resolvedLineHeight =
@@ -1189,17 +1180,74 @@ export const SlotsRun = React.memo(
     }
 
     const hasAnimated = hasAnimatedRef.current;
-    const structureChanged =
-      hasAnimated &&
-      previousStructureSignatureRef.current !== structureSignature;
-    // animate lane widths when reel step glyphs change
+    const previousStructure = previousStructureRef.current;
+    const sharedUnitCount = Math.min(
+      previousStructure.units.length,
+      units.length,
+    );
+    let layoutChangeStartIndex =
+      previousStructure.isInputMode !== isInputMode ? 0 : -1;
+    let structureChanged =
+      previousStructure.isInputMode !== isInputMode ||
+      previousStructure.units.length !== units.length;
+    if (
+      layoutChangeStartIndex < 0 &&
+      previousStructure.units.length !== units.length
+    ) {
+      layoutChangeStartIndex = sharedUnitCount;
+    }
+    for (let index = 0; index < sharedUnitCount; index += 1) {
+      if (isInputMode) {
+        const previousGlyph = previousStructure.glyphs?.[index];
+        const nextGlyph = inputGlyphs?.[index];
+        const unitChanged =
+          previousStructure.units[index] !== units[index] ||
+          previousGlyph?.kind !== nextGlyph?.kind ||
+          previousGlyph?.role !== nextGlyph?.role;
+        if (unitChanged) {
+          structureChanged = true;
+          if (layoutChangeStartIndex < 0) {
+            layoutChangeStartIndex = index;
+          }
+          break;
+        }
+      } else {
+        const previousUnit = previousStructure.units[index];
+        const nextUnit = units[index];
+        const unitChanged = !(
+          (isAsciiDigit(previousUnit) && isAsciiDigit(nextUnit)) ||
+          previousUnit === nextUnit
+        );
+        if (unitChanged) {
+          structureChanged = true;
+          if (layoutChangeStartIndex < 0) {
+            layoutChangeStartIndex = index;
+          }
+          break;
+        }
+      }
+    }
+    structureChanged = hasAnimated && structureChanged;
+    // animate the row and lanes affected by a glyph change
     const layoutChanged = usesReelStepMotion
       ? hasAnimated && (valueChanged || isLeadingChange)
       : structureChanged;
-    previousStructureSignatureRef.current = structureSignature;
+    previousStructureRef.current = {
+      isInputMode,
+      units,
+      glyphs: inputGlyphs,
+    };
 
     let reelStepDigitIndex = 0;
     const renderedUnits = units.map((unit, index) => {
+      const laneLayoutChanged =
+        layoutChanged &&
+        layoutChangeStartIndex >= 0 &&
+        index >= layoutChangeStartIndex;
+      const laneStructureChanged =
+        structureChanged &&
+        layoutChangeStartIndex >= 0 &&
+        index >= layoutChangeStartIndex;
       const inputGlyph = inputGlyphs?.[index];
       const inLead = inputGlyph
         ? inputGlyph.role === "prefix"
@@ -1228,9 +1276,7 @@ export const SlotsRun = React.memo(
           ? isInputSeparator
           : unit === "," || unit === ".")
       ) {
-        const digitsToLeft = units
-          .slice(0, index)
-          .filter(isAsciiDigit).length;
+        const digitsToLeft = reelStepDigitIndex;
 
         return (
           <SlotSymbolLane
@@ -1238,8 +1284,8 @@ export const SlotsRun = React.memo(
             symbol={unit}
             isLast={index === units.length - 1}
             laneSpacing={laneSpacing}
-            layoutChanged={layoutChanged}
-            structureChanged={structureChanged}
+            layoutChanged={laneLayoutChanged}
+            structureChanged={laneStructureChanged}
             animateIn={hasAnimated}
             motionRecipe={motionRecipe}
             slotHeight={slotHeight}
@@ -1258,7 +1304,7 @@ export const SlotsRun = React.memo(
             isLead={inLead}
             isLast={index === units.length - 1}
             laneSpacing={laneSpacing}
-            layoutChanged={layoutChanged}
+            layoutChanged={laneLayoutChanged}
             motionRecipe={motionRecipe}
             slotHeight={slotHeight}
             reelTextStyle={reelTextStyle}
@@ -1276,8 +1322,8 @@ export const SlotsRun = React.memo(
             animateIn={hasAnimated}
             isLast={index === units.length - 1}
             laneSpacing={laneSpacing}
-            layoutChanged={layoutChanged}
-            structureChanged={structureChanged}
+            layoutChanged={laneLayoutChanged}
+            structureChanged={laneStructureChanged}
             motionRecipe={motionRecipe}
             slotHeight={slotHeight}
             textStyle={slotTextStyle}
@@ -1297,8 +1343,8 @@ export const SlotsRun = React.memo(
           animateIn={hasAnimated}
           isLast={index === units.length - 1}
           laneSpacing={laneSpacing}
-          layoutChanged={layoutChanged}
-          structureChanged={structureChanged}
+          layoutChanged={laneLayoutChanged}
+          structureChanged={laneStructureChanged}
           motionRecipe={motionRecipe}
           slotHeight={slotHeight}
           textStyle={slotTextStyle}
