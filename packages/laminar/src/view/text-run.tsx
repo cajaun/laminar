@@ -1,8 +1,10 @@
-import React, { useId, useRef } from "react";
+import React, { useId } from "react";
 import type { ReactNode } from "react";
-import type { StyleProp, TextStyle } from "react-native";
+import type { LayoutChangeEvent, StyleProp, TextStyle } from "react-native";
 import { useTextGlyphs } from "../hooks/use-text-glyphs";
 import { useLeadingAnimation } from "../hooks/use-leading-animation";
+import { useValueTransition } from "../hooks/use-value-transition";
+import { useVisibleContent } from "../hooks/use-visible-content";
 import type { LaminarAlign, MotionRecipe } from "../types";
 import { GlyphRun } from "./glyph-run";
 
@@ -14,6 +16,7 @@ type TextRunProps = {
   readonly leadingLayoutGroup?: boolean;
   readonly leadingKey?: string | number;
   readonly leadingGap?: number;
+  readonly onLeadingLayout?: (event: LayoutChangeEvent) => void;
   readonly ready?: boolean;
   readonly textStyle?: StyleProp<TextStyle>;
   readonly className?: string;
@@ -29,66 +32,36 @@ export const TextRun = React.memo(
     leadingLayoutGroup = false,
     leadingKey,
     leadingGap = 0,
+    onLeadingLayout,
     ready = true,
     textStyle,
     className,
   }: TextRunProps) => {
     // namespace ids to keep repeated strings distinct
     const scopeId = useId();
-    const hasDisplayedRef = useRef(false);
-    const displayedValueRef = useRef(value);
-    const displayedLeadingRef = useRef(leading);
-    const displayedLeadingKeyRef = useRef(leadingKey);
-    const displayedLeadingGapRef = useRef(leadingGap);
-    const shouldDisplayTarget = ready || !hasDisplayedRef.current;
-    const visibleValue = shouldDisplayTarget
-      ? value
-      : displayedValueRef.current;
-    const visibleLeading = shouldDisplayTarget
-      ? leading
-      : displayedLeadingRef.current;
-    const visibleLeadingKey = shouldDisplayTarget
-      ? leadingKey
-      : displayedLeadingKeyRef.current;
-    const visibleLeadingGap = shouldDisplayTarget
-      ? leadingGap
-      : displayedLeadingGapRef.current;
-
-    if (shouldDisplayTarget) {
-      hasDisplayedRef.current = true;
-      displayedValueRef.current = value;
-      displayedLeadingRef.current = leading;
-      displayedLeadingKeyRef.current = leadingKey;
-      displayedLeadingGapRef.current = leadingGap;
-    }
-
-    const lastValueRef = useRef(visibleValue);
-    const hasAnimatedRef = useRef(false);
+    const visible = useVisibleContent(
+      { value, leading, leadingKey, leadingGap },
+      ready
+    );
     const {
       elementEnterTransition,
       elementExitTransition,
       isLeadingChange,
       isLeadingSwap,
     } = useLeadingAnimation({
-      leading: visibleLeading,
-      leadingKey: visibleLeadingKey,
-      leadingGap: visibleLeadingGap,
+      leading: visible.leading,
+      leadingKey: visible.leadingKey,
+      leadingGap: visible.leadingGap,
       motionRecipe,
     });
     const glyphs = useTextGlyphs(
-      visibleValue,
+      visible.value,
       scopeId,
-      visibleLeading,
-      visibleLeadingKey
+      visible.leading,
+      visible.leadingKey
     );
 
-    // settle the first value before enabling later motion
-    if (visibleValue !== lastValueRef.current || isLeadingChange) {
-      hasAnimatedRef.current = true;
-      lastValueRef.current = visibleValue;
-    }
-
-    const hasAnimated = hasAnimatedRef.current;
+    const { hasAnimated } = useValueTransition(visible.value, isLeadingChange);
 
     return (
       <GlyphRun
@@ -101,7 +74,7 @@ export const TextRun = React.memo(
         }
         leadingLayoutGroup={leadingLayoutGroup}
         enterTransition={
-          hasAnimatedRef.current
+          hasAnimated
             ? motionRecipe.enterTransition
             : undefined
         }
@@ -110,7 +83,8 @@ export const TextRun = React.memo(
         }
         exitTransition={motionRecipe.exitTransition}
         elementExitTransition={elementExitTransition}
-        leadingGap={visibleLeadingGap}
+        onLeadingLayout={onLeadingLayout}
+        leadingGap={visible.leadingGap}
         align={align}
         textStyle={textStyle}
         className={className}

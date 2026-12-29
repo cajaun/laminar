@@ -1,4 +1,5 @@
 import {
+  createDigitExitTransition,
   createLeadingEnterTransition,
   createLeadingExitTransition,
   createShiftTransition,
@@ -104,6 +105,30 @@ describe("shift transition builder", () => {
     ).toMatchObject({
       initialValues: { transform: [{ scale: 1 }] },
       animations: { transform: [{ scale: expect.anything() }] },
+    });
+  });
+
+  test.each([
+    ["ET-DT-006 up", 1, -12],
+    ["ET-DT-007 down", -1, 12],
+  ] as const)("%s reads the digit direction when the exit starts", (_id, flow, target) => {
+    const direction = { value: 0 };
+    const transition = createDigitExitTransition({
+      durationMs: 180,
+      easing,
+      travelDistance: 12,
+      direction: direction as never,
+    });
+    direction.value = flow;
+
+    expect(transition({} as never)).toMatchObject({
+      initialValues: { opacity: 1 },
+      animations: {
+        transform: [
+          { translateY: expect.objectContaining({ toValue: target }) },
+          { scale: expect.objectContaining({ toValue: 0.6 }) },
+        ],
+      },
     });
   });
 });

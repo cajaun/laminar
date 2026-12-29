@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { StyleProp, TextStyle } from "react-native";
+import { useStableStyle } from "./use-stable-style";
 
 type Params = {
   readonly fontSize?: number;
@@ -36,10 +37,13 @@ export const useMorphTextStyle = ({
     return nextStyle;
   }, [color, fontSize]);
 
+  const stableFontStyle = useStableStyle(fontStyle);
+  const stableStyle = useStableStyle(style);
+
   // apply public styles in their documented order
   const textStyle = useMemo(
-    () => [baseTextStyle, fontStyle, style],
-    [baseTextStyle, fontStyle, style]
+    () => [baseTextStyle, stableFontStyle, stableStyle],
+    [baseTextStyle, stableFontStyle, stableStyle]
   );
 
   return {

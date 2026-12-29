@@ -1,3 +1,5 @@
+import { isAsciiDigit } from "./display-units";
+
 export type InputGlyphKind = "digit" | "group" | "decimal" | "text";
 export type InputGlyphRole = "prefix" | "body" | "suffix";
 
@@ -19,8 +21,6 @@ type LocaleSeparators = {
 
 const localeSeparatorCache = new Map<string, LocaleSeparators>();
 const punctuationPattern = /^[\p{P}\s]+$/u;
-
-const isDigit = (unit: string) => unit >= "0" && unit <= "9";
 
 const prefixText: InputGlyph = { kind: "text", role: "prefix" };
 const bodyText: InputGlyph = { kind: "text", role: "body" };
@@ -64,7 +64,7 @@ export const classifyInputUnits = (
 
   for (let index = 0; index < units.length; index += 1) {
     const unit = units[index];
-    if (isDigit(unit)) {
+    if (isAsciiDigit(unit)) {
       if (firstDigit < 0) firstDigit = index;
       if (lastDigit >= 0 && invalidBetweenDigits) numericBody = false;
       lastDigit = index;
@@ -79,7 +79,7 @@ export const classifyInputUnits = (
 
     if (
       lastDigit >= 0 &&
-      !isDigit(unit) &&
+      !isAsciiDigit(unit) &&
       unit !== separators.decimal &&
       unit !== separators.group &&
       !punctuationPattern.test(unit)
@@ -139,7 +139,7 @@ export const classifyInputUnits = (
   for (let index = 0; index < units.length; index += 1) {
     if (index < firstDigit) glyphs.push(prefixText);
     else if (index > lastNumericIndex) glyphs.push(suffixText);
-    else if (isDigit(units[index])) glyphs.push(bodyDigit);
+    else if (isAsciiDigit(units[index])) glyphs.push(bodyDigit);
     else glyphs.push(index === decimalIndex ? bodyDecimal : bodyGroup);
   }
   return glyphs;

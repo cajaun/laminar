@@ -1,29 +1,49 @@
 import React from "react";
-import { type StyleProp, type TextStyle, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  type StyleProp,
+  type TextStyle,
+  View,
+} from "react-native";
 import Animated from "react-native-reanimated";
 import type {
   BaseAnimationBuilder,
   EntryExitAnimationFunction,
 } from "react-native-reanimated";
 import type { GlyphToken, LaminarAlign } from "../types";
+import { LeadingElement } from "./leading-element";
+import { rowAlignStyles, rowStyle } from "./row-styles";
 
-const rowStyle = {
-  flexDirection: "row",
-  alignItems: "center",
-  alignSelf: "flex-start",
-} as const;
+type TextGlyphProps = {
+  readonly value?: string;
+  readonly layoutTransition?: BaseAnimationBuilder;
+  readonly enterTransition?: EntryExitAnimationFunction;
+  readonly exitTransition?: EntryExitAnimationFunction;
+  readonly textStyle?: StyleProp<TextStyle>;
+  readonly className?: string;
+};
 
-const textRowStyle = {
-  flexDirection: "row",
-  alignItems: "center",
-  alignSelf: "flex-start",
-} as const;
-
-const rowAlignStyles = {
-  left: { alignSelf: "flex-start" },
-  center: { alignSelf: "center" },
-  right: { alignSelf: "flex-end" },
-} as const;
+// skip glyphs that keep their unit and motion between values
+const TextGlyph = React.memo(function TextGlyph({
+  value,
+  layoutTransition,
+  enterTransition,
+  exitTransition,
+  textStyle,
+  className,
+}: TextGlyphProps) {
+  return (
+    <Animated.Text
+      layout={layoutTransition}
+      entering={enterTransition}
+      exiting={exitTransition}
+      style={textStyle}
+      className={className}
+    >
+      {value}
+    </Animated.Text>
+  );
+});
 
 // render text and inline elements in one token row
 export const GlyphRun = React.memo(
@@ -36,7 +56,8 @@ export const GlyphRun = React.memo(
     elementEnterTransition,
     exitTransition,
     elementExitTransition,
-    leadingGap,
+    leadingGap = 0,
+    onLeadingLayout,
     align,
     textStyle,
     className,
@@ -50,6 +71,7 @@ export const GlyphRun = React.memo(
     exitTransition?: EntryExitAnimationFunction;
     elementExitTransition?: EntryExitAnimationFunction;
     leadingGap?: number;
+    onLeadingLayout?: (event: LayoutChangeEvent) => void;
     align: LaminarAlign;
     textStyle?: StyleProp<TextStyle>;
     className?: string;
@@ -62,23 +84,22 @@ export const GlyphRun = React.memo(
 
     const renderTextGlyph = (glyph: GlyphToken) =>
       glyph.kind === "text" ? (
-        <Animated.Text
+        <TextGlyph
           key={glyph.id}
-          layout={layoutTransition}
-          entering={enterTransition}
-          exiting={exitTransition}
-          style={textStyle}
+          value={glyph.value}
+          layoutTransition={layoutTransition}
+          enterTransition={enterTransition}
+          exitTransition={exitTransition}
+          textStyle={textStyle}
           className={className}
-        >
-          {glyph.value}
-        </Animated.Text>
+        />
       ) : null;
 
     const textRow = (
       <Animated.View
         key="text-row"
         layout={leadingLayoutTransition}
-        style={textRowStyle}
+        style={rowStyle}
       >
         {textGlyphs.map(renderTextGlyph)}
       </Animated.View>
@@ -86,21 +107,16 @@ export const GlyphRun = React.memo(
 
     return (
       <View style={[rowStyle, rowAlignStyles[align]]}>
-        {leadingGlyph ? (
-          <Animated.View
-            key={leadingGlyph.id}
-            // let leading content control its own enter and exit geometry
-            layout={undefined}
-            entering={elementEnterTransition ?? enterTransition}
-            exiting={elementExitTransition ?? exitTransition}
-            style={[
-              { alignItems: "center", justifyContent: "center" },
-              (leadingGap ?? 0) > 0 ? { marginRight: leadingGap } : undefined,
-            ]}
-          >
-            {leadingGlyph.element}
-          </Animated.View>
-        ) : null}
+        <LeadingElement
+          leading={leadingGlyph?.element}
+          leadingKey={leadingGlyph?.id}
+          leadingGap={leadingGap}
+          enterTransition={enterTransition}
+          elementEnterTransition={elementEnterTransition}
+          exitTransition={exitTransition}
+          elementExitTransition={elementExitTransition}
+          onLayout={onLeadingLayout}
+        />
         {shouldGroupText ? textRow : textGlyphs.map(renderTextGlyph)}
       </View>
     );

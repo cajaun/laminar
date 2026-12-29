@@ -1,56 +1,52 @@
-import { useMemo, useRef } from "react";
 import type { NumericFlowDirection } from "../types";
 import {
   findNumericLeadLength,
   splitDisplayUnits,
 } from "../model/display-units";
 import { reconcileNumericLanes } from "../model/numeric-lanes";
+import { useCommitted } from "./use-committed";
 
-type NumericLedger = {
-  previousValue: string;
-  laneKeys: readonly number[];
-  nextSeed: number;
-  direction: NumericFlowDirection;
-};
-
-type NumericLaneSnapshot = {
+type NumericLaneLedger = {
+  readonly value: string;
   readonly units: readonly string[];
   readonly laneKeys: readonly number[];
+  readonly nextSeed: number;
   readonly direction: NumericFlowDirection;
   readonly leadLength: number;
 };
 
-// retain numeric lane identities as the value changes
-export const useNumericLanes = (value: string): NumericLaneSnapshot => {
-  const units = useMemo(() => splitDisplayUnits(value), [value]);
-  const ledgerRef = useRef<NumericLedger>({
-    previousValue: value,
+const createLedger = (value: string): NumericLaneLedger => {
+  const units = splitDisplayUnits(value);
+
+  return {
+    value,
+    units,
     laneKeys: units.map((_, index) => index),
     nextSeed: units.length,
     direction: 0,
-  });
-
-  // store lane ids in a ref so values reflow without remounting
-  if (value !== ledgerRef.current.previousValue) {
-    const nextLedger = reconcileNumericLanes(
-      ledgerRef.current.previousValue,
-      value,
-      ledgerRef.current.laneKeys,
-      ledgerRef.current.nextSeed
-    );
-
-    ledgerRef.current = {
-      previousValue: value,
-      laneKeys: nextLedger.laneKeys,
-      nextSeed: nextLedger.nextSeed,
-      direction: nextLedger.direction,
-    };
-  }
-
-  return {
-    units,
-    laneKeys: ledgerRef.current.laneKeys,
-    direction: ledgerRef.current.direction,
     leadLength: findNumericLeadLength(units),
   };
 };
+
+// retain numeric lane identities as the value changes
+export const useNumericLanes = (value: string): NumericLaneLedger =>
+  useCommitted<NumericLaneLedger>((committed) => {
+    if (committed === undefined) return createLedger(value);
+    if (committed.value === value) return committed;
+
+    const units = splitDisplayUnits(value);
+
+    return {
+      value,
+      units,
+      leadLength: findNumericLeadLength(units),
+      ...reconcileNumericLanes(
+        committed.value,
+        value,
+        committed.laneKeys,
+        committed.nextSeed,
+        committed.units,
+        units
+      ),
+    };
+  });

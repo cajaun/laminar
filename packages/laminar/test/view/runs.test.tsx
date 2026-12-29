@@ -244,7 +244,7 @@ describe("rendered run contracts", () => {
         (value) => typeof value === "string" && value.includes("\n")
       )
     ).toBe(false);
-    expect(renderer.root.findAllByType(Text)).toHaveLength(64);
+    expect(renderer.root.findAllByType(Text)).toHaveLength(26);
   });
 
   test("RUN-BVA-001 SlotsRun derives bounded height from font inputs", () => {
@@ -446,6 +446,10 @@ describe("rendered run contracts", () => {
     act(() => {
       viewport!.props.onLayout({ nativeEvent: { layout: { width: 200 } } });
     });
+    // read the fitted style again because the reanimated mock is not reactive
+    act(() => {
+      renderer.update(renderReelStep("$12,345.67", 400));
+    });
 
     const fittedRow = renderer.root.findAllByType(View).find((node) => {
       const style = StyleSheet.flatten(node.props.style);
@@ -453,6 +457,7 @@ describe("rendered run contracts", () => {
     });
     expect(fittedRow).toBeDefined();
     expect(StyleSheet.flatten(fittedRow!.props.style)?.transform).toEqual([
+      { translateX: 0 },
       { scale: 0.5 },
     ]);
 
@@ -469,7 +474,7 @@ describe("rendered run contracts", () => {
       renderer.update(renderReelStep("$12345.89", 100));
     });
 
-    expect(withTiming).toHaveBeenCalledWith(1, {
+    expect(withTiming).toHaveBeenCalledWith(100, {
       duration: motionRecipe.durationMs,
       easing: motionRecipe.easing,
     });
@@ -606,6 +611,6 @@ describe("rendered run contracts", () => {
       renderer.update(renderSlots(24));
     });
 
-    expect(renderer.root.findAllByType(Text)).toHaveLength(62);
+    expect(renderer.root.findAllByType(Text)).toHaveLength(24);
   });
 });

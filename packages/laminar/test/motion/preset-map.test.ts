@@ -65,4 +65,16 @@ describe("motion recipe resolution", () => {
       }
     }
   });
+
+  test("MP-ST-001 shares equal recipes and bounds the cache", () => {
+    const first = resolveMotionRecipe("snappy", 90);
+
+    expect(resolveMotionRecipe("snappy", 90)).toBe(first);
+    expect(resolveMotionRecipe("snappy", 90, true)).not.toBe(first);
+
+    for (let duration = 0; duration < 40; duration += 1) {
+      resolveMotionRecipe("smooth", 1000 + duration);
+    }
+    expect(resolveMotionRecipe("snappy", 90)).not.toBe(first);
+  });
 });

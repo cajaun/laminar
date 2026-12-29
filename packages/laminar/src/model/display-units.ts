@@ -20,8 +20,9 @@ export const splitDisplayUnits = (input: string): string[] => {
 export const normalizeDisplayUnit = (unit: string) =>
   unit === " " ? NBSP : unit;
 
-// treat digits as place value columns
-export const isAsciiDigit = (unit: string) => unit >= "0" && unit <= "9";
+// treat single digits as place value columns and leave keycap emoji as text
+export const isAsciiDigit = (unit: string) =>
+  unit.length === 1 && unit >= "0" && unit <= "9";
 
 // group leading symbols and punctuation with the number prefix
 export const findNumericLeadLength = (units: readonly string[]) => {
@@ -48,3 +49,7 @@ export const findFractionStartIndex = (units: readonly string[]) => {
 
   return units.length;
 };
+
+// compare formatted shapes while ignoring which digit fills each lane
+export const getStructureSignature = (units: readonly string[]) =>
+  units.map((unit) => (isAsciiDigit(unit) ? "digit" : unit)).join("\u0000");

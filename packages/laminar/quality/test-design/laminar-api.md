@@ -24,6 +24,7 @@ compiled and packed package output.
 - Mount suppresses content enter animation.
 - Updates reconcile identity and derive direction.
 - Slot unmount delegates its spin-out target to the latest motion recipe.
+- Derived state is read from the last commit, so repeated renders agree.
 
 ## Partitions and boundaries
 

@@ -177,13 +177,20 @@ describe("public Laminar API", () => {
       );
     });
 
-    const measurement = renderer.root
+    const layoutOwners = renderer.root
       .findAllByType(View)
-      .find((node) => typeof node.props.onLayout === "function");
+      .filter((node) => typeof node.props.onLayout === "function");
+    const leadingOwner = layoutOwners.find((owner) =>
+      owner.findAllByType(Text).some((node) => node.props.children === "coin")
+    );
 
+    expect(layoutOwners).toHaveLength(2);
+    expect(leadingOwner).toBeDefined();
     expect(
-      measurement?.findAllByType(Text).some((node) => node.props.children === "coin")
-    ).toBe(true);
+      renderer.root
+        .findAllByType(Text)
+        .filter((node) => node.props.children === "coin")
+    ).toHaveLength(1);
   });
 
   test("API-DT-012 slots auto-size through the visible layout tree", () => {

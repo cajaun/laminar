@@ -1,16 +1,22 @@
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, type ReactNode } from "react";
 import { useSharedValue } from "react-native-reanimated";
 import {
   createLeadingEnterTransition,
   createLeadingExitTransition,
 } from "../motion/entry-exit-builders";
 import type { MotionRecipe } from "../types";
+import { useCommitted } from "./use-committed";
 
 type UseLeadingAnimationParams = {
   readonly leading?: ReactNode;
   readonly leadingKey?: string | number;
   readonly leadingGap: number;
   readonly motionRecipe: MotionRecipe;
+};
+
+type LeadingIdentity = {
+  readonly hasLeading: boolean;
+  readonly leadingKey?: string | number;
 };
 
 // coordinate leading presence and replacement motion
@@ -20,15 +26,24 @@ export const useLeadingAnimation = ({
   leadingGap,
   motionRecipe,
 }: UseLeadingAnimationParams) => {
-  const lastLeadingPresenceRef = useRef(Boolean(leading));
-  const lastLeadingKeyRef = useRef(leadingKey);
-  const isLeadingSwap =
-    Boolean(leading) &&
-    lastLeadingPresenceRef.current &&
-    leadingKey !== lastLeadingKeyRef.current;
-  const isLeadingChange =
-    Boolean(leading) !== lastLeadingPresenceRef.current ||
-    (Boolean(leading) && leadingKey !== lastLeadingKeyRef.current);
+  const hasLeading = Boolean(leading);
+  let isLeadingSwap = false;
+  let isLeadingChange = false;
+
+  useCommitted<LeadingIdentity>((committed) => {
+    const keyChanged =
+      committed !== undefined && hasLeading && committed.leadingKey !== leadingKey;
+
+    isLeadingSwap = keyChanged && committed.hasLeading;
+    isLeadingChange =
+      keyChanged ||
+      (committed !== undefined && committed.hasLeading !== hasLeading);
+
+    // keep one identity until presence or the key changes
+    return committed !== undefined && !isLeadingChange
+      ? committed
+      : { hasLeading, leadingKey };
+  });
   const leadingSwapProgress = useSharedValue(0);
 
   // update the worklet flag after react commits
@@ -59,11 +74,6 @@ export const useLeadingAnimation = ({
       motionRecipe.easing,
     ]
   );
-
-  if (isLeadingChange) {
-    lastLeadingPresenceRef.current = Boolean(leading);
-    lastLeadingKeyRef.current = leadingKey;
-  }
 
   return {
     elementEnterTransition,

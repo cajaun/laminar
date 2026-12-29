@@ -75,11 +75,32 @@ const createOpacityTransition = (
   };
 };
 
-// create motion builders for each rendering variant
+const RECIPE_CACHE_LIMIT = 32;
+const recipeCache = new Map<string, MotionRecipe>();
+
+// share immutable recipes between every instance with the same motion
 export const resolveMotionRecipe = (
   presetName: MorphAnimationPresetName = "default",
   durationOverride?: number,
   clampSpring = false
+): MotionRecipe => {
+  const cacheKey = `${presetName}:${durationOverride ?? ""}:${clampSpring}`;
+  const cached = recipeCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+
+  // drop every recipe when callers keep sending new durations
+  if (recipeCache.size >= RECIPE_CACHE_LIMIT) recipeCache.clear();
+
+  const recipe = createMotionRecipe(presetName, durationOverride, clampSpring);
+  recipeCache.set(cacheKey, recipe);
+  return recipe;
+};
+
+// create motion builders for each rendering variant
+const createMotionRecipe = (
+  presetName: MorphAnimationPresetName,
+  durationOverride: number | undefined,
+  clampSpring: boolean
 ): MotionRecipe => {
   const preset = MOTION_PRESETS[presetName];
   const durationMs = durationOverride ?? toMilliseconds(preset.duration);

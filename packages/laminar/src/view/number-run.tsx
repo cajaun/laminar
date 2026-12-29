@@ -1,28 +1,24 @@
-import React, { useMemo, useRef, type ReactNode } from "react";
+import React, { useLayoutEffect, type ReactNode } from "react";
 import {
   StyleSheet,
+  type LayoutChangeEvent,
   type StyleProp,
   type TextStyle,
   View,
 } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { useSharedValue } from "react-native-reanimated";
 import { useLeadingAnimation } from "../hooks/use-leading-animation";
 import { useNumericLanes } from "../hooks/use-numeric-lanes";
-import type { LaminarAlign, MotionRecipe } from "../types";
+import { useValueTransition } from "../hooks/use-value-transition";
+import { useVisibleContent } from "../hooks/use-visible-content";
+import type {
+  LaminarAlign,
+  MotionRecipe,
+  NumericFlowDirection,
+} from "../types";
 import { LeadingElement } from "./leading-element";
 import { NumberLane } from "./number-lane";
-
-const rowStyle = {
-  flexDirection: "row",
-  alignItems: "center",
-  alignSelf: "flex-start",
-} as const;
-
-const rowAlignStyles = {
-  left: { alignSelf: "flex-start" },
-  center: { alignSelf: "center" },
-  right: { alignSelf: "flex-end" },
-} as const;
+import { rowAlignStyles, rowStyle } from "./row-styles";
 
 type NumberRunProps = {
   readonly value: string;
@@ -34,6 +30,7 @@ type NumberRunProps = {
   readonly leading?: ReactNode;
   readonly leadingKey?: string | number;
   readonly leadingGap?: number;
+  readonly onLeadingLayout?: (event: LayoutChangeEvent) => void;
   readonly ready?: boolean;
 };
 
@@ -49,73 +46,45 @@ export const NumberRun = React.memo(
     leading,
     leadingKey,
     leadingGap = 0,
+    onLeadingLayout,
     ready = true,
   }: Readonly<NumberRunProps>) => {
-    const hasDisplayedRef = useRef(false);
-    const displayedValueRef = useRef(value);
-    const displayedLeadingRef = useRef(leading);
-    const displayedLeadingKeyRef = useRef(leadingKey);
-    const displayedLeadingGapRef = useRef(leadingGap);
-    const shouldDisplayTarget = ready || !hasDisplayedRef.current;
-    const visibleValue = shouldDisplayTarget
-      ? value
-      : displayedValueRef.current;
-    const visibleLeading = shouldDisplayTarget
-      ? leading
-      : displayedLeadingRef.current;
-    const visibleLeadingKey = shouldDisplayTarget
-      ? leadingKey
-      : displayedLeadingKeyRef.current;
-    const visibleLeadingGap = shouldDisplayTarget
-      ? leadingGap
-      : displayedLeadingGapRef.current;
-
-    if (shouldDisplayTarget) {
-      hasDisplayedRef.current = true;
-      displayedValueRef.current = value;
-      displayedLeadingRef.current = leading;
-      displayedLeadingKeyRef.current = leadingKey;
-      displayedLeadingGapRef.current = leadingGap;
-    }
-
+    const visible = useVisibleContent(
+      { value, leading, leadingKey, leadingGap },
+      ready
+    );
     const {
       elementEnterTransition,
       elementExitTransition,
       isLeadingChange,
       isLeadingSwap,
     } = useLeadingAnimation({
-      leading: visibleLeading,
-      leadingKey: visibleLeadingKey,
-      leadingGap: visibleLeadingGap,
+      leading: visible.leading,
+      leadingKey: visible.leadingKey,
+      leadingGap: visible.leadingGap,
       motionRecipe,
     });
     // let the hook own lane identity and this component place each lane
     const { units, laneKeys, direction, leadLength } =
-      useNumericLanes(visibleValue);
-    const lastValueRef = useRef(visibleValue);
-    const hasAnimatedRef = useRef(false);
+      useNumericLanes(visible.value);
+    const { hasAnimated } = useValueTransition(visible.value, isLeadingChange);
+    const exitDirection = useSharedValue<NumericFlowDirection>(0);
 
-    // show the initial value without an enter animation
-    if (visibleValue !== lastValueRef.current || isLeadingChange) {
-      hasAnimatedRef.current = true;
-      lastValueRef.current = visibleValue;
-    }
+    useLayoutEffect(() => {
+      exitDirection.value = direction;
+    }, [direction, exitDirection]);
 
     // scale digit travel with the font while preserving a minimum distance
     const resolvedFontSize =
-      StyleSheet.flatten(textStyle)?.fontSize ?? fontSize;
-    const travelDistance = useMemo(
-      () => Math.max(8, Math.round((resolvedFontSize ?? 0) * 0.4)),
-      [resolvedFontSize]
-    );
-    const hasAnimated = hasAnimatedRef.current;
+      StyleSheet.flatten(textStyle)?.fontSize ?? fontSize ?? 0;
+    const travelDistance = Math.max(8, Math.round(resolvedFontSize * 0.4));
 
     return (
       <View style={[rowStyle, rowAlignStyles[align]]}>
         <LeadingElement
-          leading={visibleLeading}
-          leadingKey={visibleLeadingKey}
-          leadingGap={visibleLeadingGap}
+          leading={visible.leading}
+          leadingKey={visible.leadingKey}
+          leadingGap={visible.leadingGap}
           enterTransition={
             hasAnimated ? motionRecipe.enterTransition : undefined
           }
@@ -124,6 +93,7 @@ export const NumberRun = React.memo(
           }
           exitTransition={motionRecipe.exitTransition}
           elementExitTransition={elementExitTransition}
+          onLayout={onLeadingLayout}
         />
         <Animated.View
           layout={isLeadingChange ? motionRecipe.layoutTransition : undefined}
@@ -143,6 +113,7 @@ export const NumberRun = React.memo(
                 isLead={inLead}
                 hasAnimated={hasAnimated}
                 direction={direction}
+                exitDirection={exitDirection}
                 travelDistance={travelDistance}
                 motionRecipe={motionRecipe}
                 textStyle={textStyle}

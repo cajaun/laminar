@@ -5,6 +5,7 @@ import {
   withTiming,
 } from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
+import type { NumericFlowDirection } from "../types";
 
 type TransitionParams = {
   readonly durationMs: number;
@@ -93,6 +94,42 @@ export const createShiftTransition = ({
       },
       animations: {
         ...animations,
+      },
+    };
+  };
+};
+
+type DigitExitTransitionParams = {
+  readonly durationMs: number;
+  readonly easing: NonNullable<WithTimingConfig["easing"]>;
+  readonly travelDistance: number;
+  readonly direction: SharedValue<NumericFlowDirection>;
+};
+
+// read the flow at exit time so a direction change needs no lane render
+export const createDigitExitTransition = ({
+  durationMs,
+  easing,
+  travelDistance,
+  direction,
+}: DigitExitTransitionParams): EntryExitAnimationFunction => {
+  return () => {
+    "worklet";
+
+    const animate = (toValue: number) =>
+      withTiming(toValue, { duration: durationMs, easing });
+
+    return {
+      initialValues: {
+        opacity: 1,
+        transform: [{ translateY: 0 }, { scale: 1 }],
+      },
+      animations: {
+        opacity: animate(0),
+        transform: [
+          { translateY: animate(-direction.value * travelDistance) },
+          { scale: animate(0.6) },
+        ],
       },
     };
   };

@@ -355,6 +355,15 @@ Set `autoSize={false}` when a parent controls width:
 
 The viewport uses `width: "100%"` in this mode.
 
+Laminar measures the visible `leading` element instead of a second copy, so its
+effects run once.
+
+### Accessibility
+
+Screen readers announce `text` as one value. Laminar hides the animated glyphs
+and the `leading` element from the accessibility tree, so keep any information
+that `leading` carries in `text` or in the surrounding control.
+
 ### Clipping
 
 Entering and exiting glyphs can travel beyond the measured bounds.

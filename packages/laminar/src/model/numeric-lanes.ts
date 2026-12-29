@@ -26,10 +26,11 @@ export const reconcileNumericLanes = (
   previousValue: string,
   nextValue: string,
   previousKeys: readonly number[],
-  seed: number
+  seed: number,
+  // accept split units so callers segment each value once
+  previousUnits: readonly string[] = splitDisplayUnits(previousValue),
+  nextUnits: readonly string[] = splitDisplayUnits(nextValue)
 ): ReconciledLaneState => {
-  const previousUnits = splitDisplayUnits(previousValue);
-  const nextUnits = splitDisplayUnits(nextValue);
   const nextLaneKeys = new Array(nextUnits.length);
   let nextSeed = seed;
 

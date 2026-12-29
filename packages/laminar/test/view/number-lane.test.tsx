@@ -29,6 +29,7 @@ const renderLane = (
         isLead={false}
         hasAnimated
         direction={1}
+        exitDirection={{ value: 1 } as never}
         travelDistance={10}
         motionRecipe={motionRecipe}
         {...props}

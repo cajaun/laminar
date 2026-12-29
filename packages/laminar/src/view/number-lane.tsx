@@ -1,8 +1,12 @@
 import React, { useMemo } from "react";
 import { Text, type StyleProp, type TextStyle } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { type SharedValue } from "react-native-reanimated";
 import { isAsciiDigit } from "../model/display-units";
-import { createShiftTransition } from "../motion/entry-exit-builders";
+import { arePropsEqualExceptDirection } from "../model/equality";
+import {
+  createDigitExitTransition,
+  createShiftTransition,
+} from "../motion/entry-exit-builders";
 import type { MotionRecipe, NumericFlowDirection } from "../types";
 
 const laneStyle = {
@@ -26,6 +30,7 @@ type NumberLaneProps = {
   readonly isLead: boolean;
   readonly hasAnimated: boolean;
   readonly direction: NumericFlowDirection;
+  readonly exitDirection: SharedValue<NumericFlowDirection>;
   readonly travelDistance: number;
   readonly motionRecipe: MotionRecipe;
   readonly textStyle?: StyleProp<TextStyle>;
@@ -40,6 +45,7 @@ export const NumberLane = React.memo(
     isLead,
     hasAnimated,
     direction,
+    exitDirection,
     travelDistance,
     motionRecipe,
     textStyle,
@@ -76,21 +82,18 @@ export const NumberLane = React.memo(
 
     const exitTransition = useMemo(
       () =>
-        createShiftTransition({
+        createDigitExitTransition({
           durationMs: motionRecipe.durationMs,
           easing: motionRecipe.easing,
-          fromOpacity: 1,
-          toOpacity: 0,
-          fromTranslateY: 0,
-          toTranslateY: usesDigitTravel ? -verticalOffset : 0,
-          fromScale: 1,
-          toScale: 0.6,
+          travelDistance: usesDigitTravel ? travelDistance : 0,
+          direction: exitDirection,
         }),
       [
+        exitDirection,
         motionRecipe.durationMs,
         motionRecipe.easing,
+        travelDistance,
         usesDigitTravel,
-        verticalOffset,
       ]
     );
 
@@ -109,7 +112,7 @@ export const NumberLane = React.memo(
         style={laneStyle}
       >
         {/* measure a hidden copy to preserve the lane width */}
-        <Text style={[textStyle, laneProbeStyle]}>
+        <Text style={[textStyle, laneProbeStyle]} className={className}>
           {unit}
         </Text>
 
@@ -124,7 +127,12 @@ export const NumberLane = React.memo(
         </Animated.Text>
       </Animated.View>
     );
-  }
+  },
+  // a new direction matters only to the digit that changes with it
+  (previous, next) =>
+    previous.tokenKey === next.tokenKey
+      ? arePropsEqualExceptDirection(previous, next)
+      : false
 );
 
 NumberLane.displayName = "NumberLane";

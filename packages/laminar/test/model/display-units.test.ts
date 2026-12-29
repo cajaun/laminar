@@ -28,6 +28,7 @@ describe("display unit model", () => {
     ["DU-BVA-003 below digit boundary", "/", false],
     ["DU-BVA-004 above digit boundary", ":", false],
     ["DU-EP-006 non-ASCII digit", "９", false],
+    ["DU-REG-002 keycap emoji", "5\uFE0F\u20E3", false],
   ])("%s classifies ASCII digits", (_id, unit, expected) => {
     expect(isAsciiDigit(unit)).toBe(expected);
   });

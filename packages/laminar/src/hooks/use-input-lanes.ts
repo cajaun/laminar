@@ -1,12 +1,11 @@
-import { useMemo, useRef } from "react";
 import {
   getInputLaneSnapshot,
   reconcileInputLanes,
   type InputGlyph,
 } from "../model/input-lanes";
+import { useCommitted } from "./use-committed";
 
 type InputLaneLedger = {
-  readonly enabled: boolean;
   readonly value: string;
   readonly locale?: string;
   readonly units: readonly string[];
@@ -15,74 +14,48 @@ type InputLaneLedger = {
   readonly nextSeed: number;
 };
 
+type InputLaneState = {
+  readonly ledger?: InputLaneLedger;
+};
+
+const DISABLED_STATE: InputLaneState = {};
+
+// retain input lane identities around the caret and skip other slot modes
 export const useInputLanes = (
   value: string,
   units: readonly string[],
   locale?: string,
   caretIndex?: number,
-  enabled = true,
-) => {
-  const snapshot = useMemo(
-    () =>
-      enabled
-        ? getInputLaneSnapshot(units, locale)
-        : { laneKeys: [], glyphs: [] },
-    [enabled, locale, units],
-  );
-  const ledgerRef = useRef<InputLaneLedger>({
-    enabled,
-    value,
-    locale,
-    units,
-    glyphs: snapshot.glyphs,
-    laneKeys: snapshot.laneKeys,
-    nextSeed: snapshot.laneKeys.length,
-  });
+  enabled = true
+): InputLaneLedger | undefined =>
+  useCommitted<InputLaneState>((committed) => {
+    if (!enabled) return DISABLED_STATE;
 
-  if (
-    enabled !== ledgerRef.current.enabled ||
-    (enabled &&
-      (value !== ledgerRef.current.value || locale !== ledgerRef.current.locale))
-  ) {
-    if (
-      enabled &&
-      ledgerRef.current.enabled &&
-      locale === ledgerRef.current.locale
-    ) {
-      const next = reconcileInputLanes(
-        ledgerRef.current.units,
-        units,
-        ledgerRef.current.glyphs,
-        snapshot.glyphs,
-        ledgerRef.current.laneKeys,
-        ledgerRef.current.nextSeed,
-        caretIndex,
-      );
-      ledgerRef.current = {
-        enabled,
+    const previous = committed?.ledger;
+    const canReconcile = previous !== undefined && previous.locale === locale;
+    if (canReconcile && previous.value === value) return committed!;
+
+    const { glyphs, laneKeys } = getInputLaneSnapshot(units, locale);
+    const lanes = canReconcile
+      ? reconcileInputLanes(
+          previous.units,
+          units,
+          previous.glyphs,
+          glyphs,
+          previous.laneKeys,
+          previous.nextSeed,
+          caretIndex
+        )
+      : { laneKeys, nextSeed: laneKeys.length };
+
+    return {
+      ledger: {
         value,
         locale,
         units,
-        glyphs: snapshot.glyphs,
-        laneKeys: next.laneKeys,
-        nextSeed: next.nextSeed,
-      };
-    } else {
-      ledgerRef.current = {
-        enabled,
-        value,
-        locale,
-        units,
-        glyphs: snapshot.glyphs,
-        laneKeys: snapshot.laneKeys,
-        nextSeed: snapshot.laneKeys.length,
-      };
-    }
-  }
-
-  return {
-    units,
-    glyphs: snapshot.glyphs,
-    laneKeys: ledgerRef.current.laneKeys,
-  };
-};
+        glyphs,
+        laneKeys: lanes.laneKeys,
+        nextSeed: lanes.nextSeed,
+      },
+    };
+  }).ledger;

@@ -15,6 +15,10 @@ This catalogue converts known failure modes into permanent test obligations.
 | REG-009 | Emoji/combining marks split into corrupt glyphs | DU-EP | Mixed Unicode charter |
 | REG-010 | Hidden measurement is announced by screen reader | MV-DT-004 | VoiceOver/TalkBack |
 | REG-011 | Source/build exports diverge | API-REG-001, build, pack check | Example consumer |
+| REG-012 | Strict mode or a restored screen drops lane motion or shows a wrong digit | RC-ST-001..003 | Tab away and back on device |
+| REG-013 | Screen readers announce every animated glyph | RC-A11Y-001 | VoiceOver/TalkBack |
+| REG-014 | Leading content mounts twice or leaves without motion | RC-LEAD-001/002, API-DT-009 | Icon swap recording |
+| REG-015 | Unchanged lanes render again or a known value needs a second commit | RC-PERF-001..004 | Performance charter |
 
 Add a row for every confirmed escaped or high-impact pre-release defect.
 Removing a regression obligation requires evidence that the behavior or

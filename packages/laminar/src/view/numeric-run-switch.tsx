@@ -1,23 +1,15 @@
-import React from "react";
-import { View } from "react-native";
-import type {
-  LaminarAlign,
-  LaminarAnimatedText,
-  LaminarShadow,
-  MotionRecipe,
-  SlotMode,
-} from "../types";
-import { SlotsRun } from "./slots-run";
-import { TickerRun } from "./ticker-run";
-
-type NumericRunMode = "slots" | "ticker";
+import React, { useLayoutEffect, useRef, type ReactNode } from "react";
+import { View, type StyleProp, type TextStyle } from "react-native";
+import type { LaminarAlign } from "../types";
+import { SlotsRun, type SlotsRunProps } from "./slots-run";
+import { TickerRun, type TickerRunProps } from "./ticker-run";
 
 const switchStyle = {
   position: "relative",
   alignSelf: "flex-start",
 } as const;
 
-const fullWidthSlotStyle = {
+const fullWidthStyle = {
   width: "100%",
 } as const;
 
@@ -28,123 +20,62 @@ const hiddenLayerStyle = {
   opacity: 0,
 } as const;
 
-type NumericRunSwitchProps = {
-  readonly mode: NumericRunMode;
+// list the inputs that both numeric renderers read
+export type NumericRunContent = {
   readonly value: string;
-  readonly animatedText?: LaminarAnimatedText;
-  readonly fromValue?: string;
-  readonly preloadValue?: string;
-  readonly slotsMotionRecipe: MotionRecipe;
-  readonly tickerMotionRecipe: MotionRecipe;
   readonly align: LaminarAlign;
   readonly fontSize?: number;
-  readonly fractionScale?: number;
-  readonly textStyle?: React.ComponentProps<typeof SlotsRun>["textStyle"];
+  readonly textStyle?: StyleProp<TextStyle>;
   readonly className?: string;
-  readonly leading?: React.ReactNode;
+  readonly leading?: ReactNode;
   readonly leadingKey?: string | number;
   readonly leadingGap?: number;
   readonly ready?: boolean;
-  readonly shadow?: LaminarShadow;
-  readonly slotMode?: SlotMode;
-  readonly locale?: string;
-  readonly caretIndex?: number;
-  readonly fitContentWidth?: number;
+};
+
+type NumericRunSwitchProps = {
+  readonly mode: "slots" | "ticker";
+  readonly content: NumericRunContent;
+  readonly slots: Omit<SlotsRunProps, keyof NumericRunContent>;
+  readonly ticker: Omit<TickerRunProps, keyof NumericRunContent>;
+  readonly fillWidth: boolean;
+  // keep hidden slot reels mounted with this value during ticker mode
+  readonly preloadValue?: string;
 };
 
 // render one numeric mode so the inactive mode cannot affect the handoff
-export const NumericRunSwitch = React.memo(function NumericRunSwitch({
+export const NumericRunSwitch = ({
   mode,
-  value,
-  animatedText,
-  fromValue,
+  content,
+  slots,
+  ticker,
+  fillWidth,
   preloadValue,
-  slotsMotionRecipe,
-  tickerMotionRecipe,
-  align,
-  fontSize,
-  fractionScale,
-  textStyle,
-  className,
-  leading,
-  leadingKey,
-  leadingGap = 0,
-  ready = true,
-  shadow = false,
-  slotMode = "standard",
-  locale,
-  caretIndex,
-  fitContentWidth,
-}: Readonly<NumericRunSwitchProps>) {
-  const lastSlotsFromValue = React.useRef(fromValue);
-  React.useLayoutEffect(() => {
-    if (mode === "slots") {
+}: NumericRunSwitchProps) => {
+  const isSlots = mode === "slots";
+  const { fromValue } = slots;
+  const lastSlotsFromValue = useRef(fromValue);
+  useLayoutEffect(() => {
+    if (isSlots) {
       lastSlotsFromValue.current = fromValue;
     }
-  }, [fromValue, mode]);
+  }, [fromValue, isSlots]);
 
-  const slotsFromValue =
-    mode === "slots" ? fromValue : lastSlotsFromValue.current;
-  const shouldRenderSlots = mode === "slots" || preloadValue !== undefined;
-  const usesFullWidthSlotLayout =
-    mode === "slots" && (slotMode === "reelStep" || slotMode === "input");
+  const fillStyle = fillWidth ? fullWidthStyle : undefined;
 
   return (
-    <View
-      style={[
-        switchStyle,
-        usesFullWidthSlotLayout ? fullWidthSlotStyle : undefined,
-      ]}
-    >
-      {shouldRenderSlots ? (
-        <View
-          style={
-            mode === "slots"
-              ? usesFullWidthSlotLayout
-                ? fullWidthSlotStyle
-                : undefined
-              : hiddenLayerStyle
-          }
-        >
+    <View style={[switchStyle, fillStyle]}>
+      {isSlots || preloadValue !== undefined ? (
+        <View style={isSlots ? fillStyle : hiddenLayerStyle}>
           <SlotsRun
-            value={mode === "ticker" ? preloadValue ?? value : value}
-            fromValue={slotsFromValue}
-            motionRecipe={slotsMotionRecipe}
-            align={align}
-            fontSize={fontSize}
-            textStyle={textStyle}
-            className={className}
-            leading={leading}
-            leadingKey={leadingKey}
-            leadingGap={leadingGap}
-            ready={ready}
-            shadow={shadow}
-            slotMode={slotMode}
-            locale={locale}
-            caretIndex={caretIndex}
-            fitContentWidth={fitContentWidth}
+            {...content}
+            {...slots}
+            value={isSlots ? content.value : (preloadValue ?? content.value)}
+            fromValue={isSlots ? fromValue : lastSlotsFromValue.current}
           />
         </View>
       ) : null}
-      {mode === "ticker" ? (
-        <TickerRun
-          value={value}
-          animatedText={animatedText}
-          motionRecipe={tickerMotionRecipe}
-          align={align}
-          fontSize={fontSize}
-          fractionScale={fractionScale}
-          textStyle={textStyle}
-          className={className}
-          leading={leading}
-          leadingKey={leadingKey}
-          leadingGap={leadingGap}
-          ready={ready}
-          shadow={shadow}
-        />
-      ) : null}
+      {isSlots ? null : <TickerRun {...content} {...ticker} />}
     </View>
   );
-});
-
-NumericRunSwitch.displayName = "NumericRunSwitch";
+};

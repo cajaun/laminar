@@ -1,9 +1,11 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import { View } from "react-native";
 import Animated from "react-native-reanimated";
 import type { BaseAnimationBuilder } from "react-native-reanimated";
+import { useCommitted } from "../hooks/use-committed";
 import type { LaminarAlign } from "../types";
+import { contentAlignStyles, rowAlignStyles } from "./row-styles";
 
 const shellStyle = {
   position: "relative",
@@ -35,18 +37,6 @@ const fullWidthViewportStyle: ViewStyle = {
   width: "100%",
 };
 
-const shellAlignStyles: Record<LaminarAlign, ViewStyle> = {
-  left: { alignSelf: "flex-start" },
-  center: { alignSelf: "center" },
-  right: { alignSelf: "flex-end" },
-};
-
-const viewportAlignStyles: Record<LaminarAlign, ViewStyle> = {
-  left: { alignItems: "flex-start" },
-  center: { alignItems: "center" },
-  right: { alignItems: "flex-end" },
-};
-
 type MorphViewportProps = {
   readonly autoSize: boolean;
   readonly clipToBounds: boolean;
@@ -59,6 +49,8 @@ type MorphViewportProps = {
   readonly animateLayoutOnRendererChange?: boolean;
   readonly fillWidth?: boolean;
   readonly measurement?: React.ReactNode;
+  // speak one value instead of every animated glyph
+  readonly accessibilityLabel?: string;
   readonly children: React.ReactNode;
 };
 
@@ -75,24 +67,43 @@ export const MorphViewport = React.memo(
     animateLayoutOnRendererChange = false,
     fillWidth = false,
     measurement,
+    accessibilityLabel,
     children,
   }: MorphViewportProps) => {
-    const hasRenderedRef = useRef(false);
-    const previousLayoutTransitionKeyRef = useRef(layoutTransitionKey);
-    const rendererChanged =
-      previousLayoutTransitionKeyRef.current !== layoutTransitionKey;
-    previousLayoutTransitionKeyRef.current = layoutTransitionKey;
-    // keep renderer handoffs from animating the shell when glyph metrics change
-    const shouldAnimateAutoSizeLayout =
-      autoSizeLayoutTransition !== undefined &&
-      hasRenderedRef.current &&
-      (!rendererChanged || animateLayoutOnRendererChange);
-    hasRenderedRef.current = true;
+    let shouldAnimateAutoSizeLayout = false;
+    useCommitted<{ readonly layoutTransitionKey?: string | number }>(
+      (committed) => {
+        const rendererChanged =
+          committed?.layoutTransitionKey !== layoutTransitionKey;
+        // keep renderer handoffs from animating the shell when glyph metrics change
+        shouldAnimateAutoSizeLayout =
+          autoSizeLayoutTransition !== undefined &&
+          committed !== undefined &&
+          (!rendererChanged || animateLayoutOnRendererChange);
+
+        return committed !== undefined && !rendererChanged
+          ? committed
+          : { layoutTransitionKey };
+      }
+    );
+    const accessibilityProps = accessibilityLabel
+      ? ({
+          accessible: true,
+          accessibilityLabel,
+          accessibilityRole: "text",
+        } as const)
+      : undefined;
+    const contentAccessibilityProps = accessibilityLabel
+      ? ({
+          accessibilityElementsHidden: true,
+          importantForAccessibility: "no-hide-descendants",
+        } as const)
+      : undefined;
     // align the shell and viewport with the same setting
     const resolvedViewportStyle = useMemo(
       () => [
         viewportStyle,
-        viewportAlignStyles[align],
+        contentAlignStyles[align],
         clipToBounds ? clippedViewportStyle : unclippedViewportStyle,
       ],
       [align, clipToBounds]
@@ -114,6 +125,7 @@ export const MorphViewport = React.memo(
       // animate width and anchor position on the same transition
       return (
         <Animated.View
+          {...accessibilityProps}
           layout={
             shouldAnimateAutoSizeLayout
               ? autoSizeLayoutTransition
@@ -122,12 +134,15 @@ export const MorphViewport = React.memo(
           style={[
             shellStyle,
             fillWidth ? fullWidthViewportStyle : undefined,
-            shellAlignStyles[align],
+            rowAlignStyles[align],
             containerStyle,
           ]}
         >
           {measurementView}
-          <Animated.View style={resolvedViewportStyle}>
+          <Animated.View
+            {...contentAccessibilityProps}
+            style={resolvedViewportStyle}
+          >
             {children}
           </Animated.View>
         </Animated.View>
@@ -136,10 +151,11 @@ export const MorphViewport = React.memo(
 
     return (
       <View
+        {...accessibilityProps}
         style={[
           shellStyle,
           fillWidth ? fullWidthViewportStyle : undefined,
-          shellAlignStyles[align],
+          rowAlignStyles[align],
           containerStyle,
         ]}
       >
@@ -147,6 +163,7 @@ export const MorphViewport = React.memo(
           <>
             {measurementView}
             <Animated.View
+              {...contentAccessibilityProps}
               style={[resolvedViewportStyle, animatedWidthStyle]}
             >
               {children}
@@ -155,7 +172,10 @@ export const MorphViewport = React.memo(
         ) : (
           <>
             {measurementView}
-            <View style={[resolvedViewportStyle, fullWidthViewportStyle]}>
+            <View
+              {...contentAccessibilityProps}
+              style={[resolvedViewportStyle, fullWidthViewportStyle]}
+            >
               {children}
             </View>
           </>

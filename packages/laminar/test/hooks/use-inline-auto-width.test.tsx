@@ -22,7 +22,7 @@ describe("useInlineAutoWidth", () => {
       { measurementKey: "A" },
     );
 
-    expect(hook.result.isReady).toBe(true);
+    expect(hook.result.shouldMeasure).toBe(true);
     expect(hook.result.animatedWidthStyle).toEqual({});
 
     act(() => hook.result.captureLayout(layoutEvent(20.1)));
@@ -75,31 +75,33 @@ describe("useInlineAutoWidth", () => {
     expect(driveToWidth).not.toHaveBeenCalled();
   });
 
-  test("HAW-ST-004 tracks measured widths without animating them", () => {
-    const driveToWidth = jest.fn((value: number) => value + 1);
+  test("HAW-ST-004 adds the visible leading width before the first width applies", () => {
+    const driveToWidth = jest.fn((value: number) => value);
     const hook = renderHook(
-      ({ measurementKey }: { measurementKey: string }) =>
+      ({ leadingId }: { leadingId?: string }) =>
         useInlineAutoWidth({
           enabled: true,
           driveToWidth,
-          measurementKey,
-          trackMeasuredWidth: true,
+          measurementKey: "value",
+          leadingId,
+          leadingGap: 4,
         }),
-      { measurementKey: "tracked" },
+      { leadingId: "coin" } as { leadingId?: string },
     );
 
-    expect(hook.result.isReady).toBe(false);
-    expect(hook.result.shouldMeasure).toBe(true);
+    act(() => hook.result.captureLayout(layoutEvent(20)));
+    hook.rerender({ leadingId: "coin" });
+    expect(hook.result.animatedWidthStyle).toEqual({});
 
-    act(() => hook.result.captureLayout(layoutEvent(18.2)));
-
-    expect(hook.result.measuredWidth).toBe(19);
-    expect(hook.result.isReady).toBe(true);
-    expect(hook.result.shouldMeasure).toBe(false);
+    act(() => hook.result.captureLeadingLayout(layoutEvent(10.5)));
+    hook.rerender({ leadingId: "coin" });
+    expect(hook.result.animatedWidthStyle).toEqual({ width: 35 });
     expect(driveToWidth).not.toHaveBeenCalled();
 
-    act(() => hook.result.captureLayout(layoutEvent(18.2)));
-    expect(hook.result.measuredWidth).toBe(19);
+    hook.rerender({ leadingId: undefined });
+    act(() => hook.result.captureLeadingLayout(layoutEvent(99)));
+    expect(driveToWidth).toHaveBeenCalledTimes(1);
+    expect(driveToWidth).toHaveBeenCalledWith(20);
   });
 
   test("HAW-ST-003 ignores layout events from replaced measurement probes", () => {

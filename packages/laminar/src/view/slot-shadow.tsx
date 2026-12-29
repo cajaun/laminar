@@ -2,10 +2,21 @@ import React from "react";
 import MaskedView from "@react-native-masked-view/masked-view";
 import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet } from "react-native";
+import type { LaminarShadow, LaminarShadowOptions } from "../types";
 
 const DEFAULT_SHADOW_COLOR = "#ffffff";
 // fade the digit viewport along the visible row edges
 const DEFAULT_SHADOW_SIZE_RATIO = 0.28;
+
+const DEFAULT_SHADOW_OPTIONS: LaminarShadowOptions = {};
+
+// read the boolean and object forms of the public shadow prop
+export const resolveShadowOptions = (
+  shadow: LaminarShadow | undefined
+): LaminarShadowOptions | undefined => {
+  if (!shadow) return undefined;
+  return shadow === true ? DEFAULT_SHADOW_OPTIONS : shadow;
+};
 
 const transparentColor = (color: string) => {
   const value = color.trim();

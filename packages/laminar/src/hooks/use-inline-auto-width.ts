@@ -1,123 +1,137 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
 type Params = {
-  enabled: boolean;
-  driveToWidth: (toValue: number) => number;
-  measurementKey: string;
-  trackMeasuredWidth?: boolean;
-};
-
-type MeasuredWidth = {
-  key: string;
-  width: number;
+  readonly enabled: boolean;
+  readonly driveToWidth: (toValue: number) => number;
+  readonly measurementKey: string;
+  // identify the visible leading element that adds to the measured value
+  readonly leadingId?: string;
+  readonly leadingGap?: number;
 };
 
 const WIDTH_CACHE_LIMIT = 64;
 
 // update the shared width when content lays out
-export const useInlineAutoWidth = ({
-  enabled,
-  driveToWidth,
-  measurementKey,
-  trackMeasuredWidth = false,
-}: Params) => {
+export const useInlineAutoWidth = (params: Params) => {
+  const { enabled, driveToWidth, measurementKey, leadingId, leadingGap = 0 } =
+    params;
   const widthValue = useSharedValue(0);
   const hasBootstrappedWidth = useSharedValue(false);
-  const measuredWidthRef = useRef<number | null>(null);
+  const appliedWidthRef = useRef<number | null>(null);
   const bootstrappedRef = useRef(false);
   const widthCacheRef = useRef(new Map<string, number>());
-  const previousMeasurementKeyRef = useRef(measurementKey);
-  const measurementGenerationRef = useRef(0);
-  const enabledRef = useRef(enabled);
-  const [latestMeasuredWidth, setLatestMeasuredWidth] =
-    useState<MeasuredWidth | null>(null);
+  const leadingWidthRef = useRef<{ id: string; width: number } | null>(null);
+  const activeRef = useRef(params);
 
-  if (previousMeasurementKeyRef.current !== measurementKey) {
-    previousMeasurementKeyRef.current = measurementKey;
-    measurementGenerationRef.current += 1;
-  }
+  const applyWidth = useCallback(() => {
+    const active = activeRef.current;
+    const contentWidth = widthCacheRef.current.get(active.measurementKey);
+    if (!active.enabled || contentWidth === undefined) return;
 
-  enabledRef.current = enabled;
-  const measurementGeneration = measurementGenerationRef.current;
+    let nextWidth = contentWidth;
+    if (active.leadingId !== undefined) {
+      // wait for the leading element so the first width covers both parts
+      if (leadingWidthRef.current?.id !== active.leadingId) return;
+      nextWidth = Math.ceil(
+        contentWidth +
+          leadingWidthRef.current.width +
+          (active.leadingGap ?? 0)
+      );
+    }
 
-  const applyWidth = useCallback(
-    (nextWidth: number) => {
-      if (measuredWidthRef.current === nextWidth) {
-        return;
-      }
+    if (appliedWidthRef.current === nextWidth) return;
+    appliedWidthRef.current = nextWidth;
 
-      measuredWidthRef.current = nextWidth;
+    if (!bootstrappedRef.current) {
+      bootstrappedRef.current = true;
+      widthValue.value = nextWidth;
+      hasBootstrappedWidth.value = true;
+      return;
+    }
 
-      if (!bootstrappedRef.current) {
-        bootstrappedRef.current = true;
-        widthValue.value = nextWidth;
-        hasBootstrappedWidth.value = true;
-        return;
-      }
-
-      if (trackMeasuredWidth) {
-        widthValue.value = nextWidth;
-        return;
-      }
-
-      // restart the animation from its current width
-      widthValue.value = driveToWidth(nextWidth);
-    },
-    [driveToWidth, hasBootstrappedWidth, trackMeasuredWidth, widthValue]
-  );
+    // restart the animation from its current width
+    widthValue.value = active.driveToWidth(nextWidth);
+  }, [hasBootstrappedWidth, widthValue]);
 
   const captureLayout = useCallback(
     (event: LayoutChangeEvent) => {
       // accept measurements only from the active probe
       if (
-        !enabledRef.current ||
-        measurementGeneration !== measurementGenerationRef.current
+        !activeRef.current.enabled ||
+        activeRef.current.measurementKey !== measurementKey
       ) {
         return;
       }
 
-      const nextWidth = Math.max(0, Math.ceil(event.nativeEvent.layout.width));
       const cache = widthCacheRef.current;
 
       // keep the newest measurement for each key
       cache.delete(measurementKey);
       if (cache.size >= WIDTH_CACHE_LIMIT) {
-        const oldestKey = cache.keys().next().value;
-        if (oldestKey !== undefined) {
-          cache.delete(oldestKey);
-        }
+        cache.delete(cache.keys().next().value as string);
       }
-      cache.set(measurementKey, nextWidth);
-      if (trackMeasuredWidth) {
-        setLatestMeasuredWidth((current) =>
-          current?.key === measurementKey && current.width === nextWidth
-            ? current
-            : { key: measurementKey, width: nextWidth },
-        );
-      }
+      cache.set(
+        measurementKey,
+        Math.max(0, Math.ceil(event.nativeEvent.layout.width))
+      );
 
       // update the shell from the probe without another react render
-      applyWidth(nextWidth);
+      applyWidth();
     },
-    [applyWidth, measurementGeneration, measurementKey, trackMeasuredWidth]
+    [applyWidth, measurementKey]
+  );
+
+  const captureLeadingLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      if (leadingId === undefined) return;
+
+      leadingWidthRef.current = {
+        id: leadingId,
+        width: event.nativeEvent.layout.width,
+      };
+      applyWidth();
+    },
+    [applyWidth, leadingId]
   );
 
   const cachedWidth = widthCacheRef.current.get(measurementKey);
-  const hasCurrentMeasuredWidth =
-    cachedWidth !== undefined || latestMeasuredWidth?.key === measurementKey;
 
   useLayoutEffect(() => {
-    if (!enabled || cachedWidth === undefined) {
-      return;
+    activeRef.current = {
+      enabled,
+      driveToWidth,
+      measurementKey,
+      leadingId,
+      leadingGap,
+    };
+
+    // promote cached widths so frequent values survive eviction
+    const cache = widthCacheRef.current;
+    const width = cache.get(measurementKey);
+    if (enabled && width !== undefined) {
+      cache.delete(measurementKey);
+      cache.set(measurementKey, width);
     }
 
-    const cache = widthCacheRef.current;
-    cache.delete(measurementKey);
-    cache.set(measurementKey, cachedWidth);
-    applyWidth(cachedWidth);
-  }, [applyWidth, cachedWidth, enabled, measurementKey]);
+    applyWidth();
+  }, [
+    applyWidth,
+    driveToWidth,
+    enabled,
+    leadingGap,
+    leadingId,
+    measurementKey,
+  ]);
+
+  // reanimated cancels animations when effects detach so drive them again later
+  useEffect(
+    () => () => {
+      appliedWidthRef.current = null;
+    },
+    []
+  );
 
   const animatedWidthStyle = useAnimatedStyle(
     () =>
@@ -131,15 +145,8 @@ export const useInlineAutoWidth = ({
 
   return {
     captureLayout,
+    captureLeadingLayout,
     animatedWidthStyle,
-    measuredWidth: trackMeasuredWidth
-      ? cachedWidth ??
-        (latestMeasuredWidth?.key === measurementKey
-          ? latestMeasuredWidth.width
-          : undefined)
-      : undefined,
-    // wait for a tracked width before releasing a reel step transition
-    isReady: !enabled || !trackMeasuredWidth || hasCurrentMeasuredWidth,
     shouldMeasure: enabled && cachedWidth === undefined,
   };
 };
