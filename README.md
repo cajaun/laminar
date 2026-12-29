@@ -364,6 +364,9 @@ Screen readers announce `text` as one value. Laminar hides the animated glyphs
 and the `leading` element from the accessibility tree, so keep any information
 that `leading` carries in `text` or in the surrounding control.
 
+With `autoSize={false}`, set `accessibilityLabel` on the parent instead. Laminar
+adds no label there because the extra native view would break centered motion.
+
 ### Clipping
 
 Entering and exiting glyphs can travel beyond the measured bounds.

@@ -114,48 +114,35 @@ export const getSlotLanes = ({
   });
 };
 
-export type SlotStructure = {
-  readonly units: readonly string[];
-  // input modes also change shape when a glyph changes its role
-  readonly inputGlyphs?: readonly InputGlyph[];
-};
-
-const isSameSlot = (
-  previous: SlotStructure,
-  next: SlotStructure,
-  index: number
-) => {
-  const previousUnit = previous.units[index];
-  const nextUnit = next.units[index];
-
-  if (next.inputGlyphs) {
-    const previousGlyph = previous.inputGlyphs?.[index];
-    const nextGlyph = next.inputGlyphs[index];
-
-    return (
-      previousUnit === nextUnit &&
-      previousGlyph?.kind === nextGlyph.kind &&
-      previousGlyph?.role === nextGlyph.role
-    );
-  }
-
-  return (
-    previousUnit === nextUnit ||
-    (isAsciiDigit(previousUnit) && isAsciiDigit(nextUnit))
-  );
-};
+const isStillLane = (
+  previous: SlotLane | undefined,
+  next: SlotLane | undefined,
+  hasEqualDigitWidths: boolean
+) =>
+  previous !== undefined &&
+  next !== undefined &&
+  previous.key === next.key &&
+  previous.kind === next.kind &&
+  (previous.unit === next.unit ||
+    (hasEqualDigitWidths && next.kind === "reel"));
 
 // find the first lane that moves so the lanes before it keep still
-export const findStructureChangeStart = (
-  previous: SlotStructure,
-  next: SlotStructure
+// compare keys because a lane can keep its digit and still change place
+// a moving lane that loses its layout transition stops at its old target
+export const findLaneChangeStart = (
+  previous: readonly SlotLane[],
+  next: readonly SlotLane[],
+  slotMode: SlotMode
 ) => {
-  if (Boolean(previous.inputGlyphs) !== Boolean(next.inputGlyphs)) return 0;
+  // stepped lanes follow each digit width while standard reels share one
+  const hasEqualDigitWidths = !isFittedSlotMode(slotMode);
+  const laneCount = Math.max(previous.length, next.length);
 
-  const sharedLength = Math.min(previous.units.length, next.units.length);
-  for (let index = 0; index < sharedLength; index += 1) {
-    if (!isSameSlot(previous, next, index)) return index;
+  for (let index = 0; index < laneCount; index += 1) {
+    if (!isStillLane(previous[index], next[index], hasEqualDigitWidths)) {
+      return index;
+    }
   }
 
-  return previous.units.length === next.units.length ? -1 : sharedLength;
+  return -1;
 };

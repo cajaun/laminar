@@ -250,4 +250,41 @@ describe("render contracts", () => {
     // eleven wheel rows and one width probe
     expect(renderer.root.findAllByType(Text)).toHaveLength(12);
   });
+
+  test("RC-LAYOUT-001 every slot digit keeps its layout motion through fast resizes", () => {
+    const element = (text: string) => (
+      <Laminar text={text} variant="slots" fontSize={20} />
+    );
+    const renderer = mount(element("$12,345"));
+
+    for (const [text, digits] of [["$1,089", 4], ["$980", 3], ["$1,234", 4]] as const) {
+      update(renderer, element(text));
+      const reels = renderer.root
+        .findAllByType(View)
+        .filter(
+          (node) =>
+            typeof node.props.exiting === "function" &&
+            node.findAllByType(Text).length === 12
+        );
+
+      expect(reels).toHaveLength(digits);
+      expect(reels.every((node) => node.props.layout !== undefined)).toBe(true);
+    }
+  });
+
+  test.each(numericModes.filter(([, props]) => !props.slotMode))(
+    "RC-LAYOUT-002 %s keeps a fixed shell flat",
+    (_name, props) => {
+      const renderer = mount(
+        <Laminar text="$12" fontSize={20} autoSize={false} align="center" {...props} />
+      );
+      const [shell, viewport] = renderer.root.findAllByType(View);
+
+      for (const node of [shell, viewport]) {
+        expect(
+          Object.keys(node.props).filter((key) => node.props[key] !== undefined).sort()
+        ).toEqual(["children", "style"]);
+      }
+    }
+  );
 });

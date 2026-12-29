@@ -86,14 +86,17 @@ export const MorphViewport = React.memo(
           : { layoutTransitionKey };
       }
     );
-    const accessibilityProps = accessibilityLabel
+    // leave a fixed shell bare so native flattens it and glyphs move with the page
+    // accessibility props would create a view that jumps when the text recenters
+    const canGroup = autoSize || fillWidth;
+    const accessibilityProps = canGroup && accessibilityLabel
       ? ({
           accessible: true,
           accessibilityLabel,
           accessibilityRole: "text",
         } as const)
       : undefined;
-    const contentAccessibilityProps = accessibilityLabel
+    const contentAccessibilityProps = canGroup && accessibilityLabel
       ? ({
           accessibilityElementsHidden: true,
           importantForAccessibility: "no-hide-descendants",

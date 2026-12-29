@@ -19,6 +19,8 @@ This catalogue converts known failure modes into permanent test obligations.
 | REG-013 | Screen readers announce every animated glyph | RC-A11Y-001 | VoiceOver/TalkBack |
 | REG-014 | Leading content mounts twice or leaves without motion | RC-LEAD-001/002, API-DT-009 | Icon swap recording |
 | REG-015 | Unchanged lanes render again or a known value needs a second commit | RC-PERF-001..004 | Performance charter |
+| REG-016 | A slot digit stops on top of its neighbour after fast resizes | SL-REG-001, RC-LAYOUT-001 | Tap through $12,345, $1,089, $980 quickly |
+| REG-017 | Centered fixed text jumps sideways before its glyphs move | RC-LAYOUT-002 | Editor demo, Craft to Creative |
 
 Add a row for every confirmed escaped or high-impact pre-release defect.
 Removing a regression obligation requires evidence that the behavior or

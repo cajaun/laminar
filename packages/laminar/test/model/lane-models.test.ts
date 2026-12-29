@@ -3,7 +3,7 @@ import { getReelDelta, wrapReelPosition } from "../../src/model/digit-reel";
 import { isEqualToDepth } from "../../src/model/equality";
 import { resolveRenderPlan } from "../../src/model/render-plan";
 import { classifyInputUnits } from "../../src/model/input-lanes";
-import { findStructureChangeStart, getSlotLanes } from "../../src/model/slot-lanes";
+import { findLaneChangeStart, getSlotLanes } from "../../src/model/slot-lanes";
 import { createTickerLayout, getTickerFrame } from "../../src/model/ticker-frames";
 
 describe("digit reel", () => {
@@ -87,27 +87,33 @@ describe("slot lanes", () => {
   });
 });
 
-describe("slot structure", () => {
-  const structure = (value: string, isInput: boolean) => {
+describe("slot lane movement", () => {
+  type Mode = "standard" | "reelStep" | "input";
+  const lanes = (value: string, slotMode: Mode) => {
     const units = splitDisplayUnits(value);
-    return { units, inputGlyphs: isInput ? classifyInputUnits(units, "en-US") : undefined };
+    return getSlotLanes({
+      units,
+      slotMode,
+      leadLength: 1,
+      inputGlyphs:
+        slotMode === "input" ? classifyInputUnits(units, "en-US") : undefined,
+      inputKeys: slotMode === "input" ? units.map((_, index) => index) : undefined,
+    });
   };
 
   test.each([
-    ["a digit change keeps standard lanes still", "$12", "$13", false, -1],
-    ["a digit change moves input lanes after it", "$12", "$13", true, 2],
-    ["growth starts at the first new lane", "$12", "$123", false, 3],
-    ["a new group starts at the group", "$123", "$1,234", false, 2],
-    ["a changed prefix moves every lane", "$1", "€1", false, 0],
-    ["an equal input value keeps lanes still", "$12", "$12", true, -1],
-  ] as const)("SS-DT-001 %s", (_id, previous, next, isInput, expected) => {
+    ["a standard digit change keeps lanes still", "$12", "$13", "standard", -1],
+    ["a stepped digit change moves the lanes after it", "$12", "$82", "reelStep", 1],
+    ["an input digit change moves the lanes after it", "$12", "$13", "input", 2],
+    ["equal input values keep lanes still", "$12", "$12", "input", -1],
+    ["a new prefix moves every lane", "$1", "€1", "standard", 0],
+    ["shrinking moves every standard digit", "$1,089", "$980", "standard", 1],
+    ["growing moves every standard digit", "$980", "$1,234", "standard", 1],
+    ["shrinking keeps the first stepped digit", "$1,089", "$1,08", "reelStep", 5],
+  ] as const)("SL-REG-001 %s", (_id, previous, next, mode, expected) => {
     expect(
-      findStructureChangeStart(structure(previous, isInput), structure(next, isInput))
+      findLaneChangeStart(lanes(previous, mode), lanes(next, mode), mode)
     ).toBe(expected);
-  });
-
-  test("SS-DT-002 a slot mode change moves every lane", () => {
-    expect(findStructureChangeStart(structure("1", false), structure("1", true))).toBe(0);
   });
 });
 

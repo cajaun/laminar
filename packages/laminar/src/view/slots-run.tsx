@@ -23,9 +23,9 @@ import { useValueTransition } from "../hooks/use-value-transition";
 import { useVisibleContent } from "../hooks/use-visible-content";
 import { isFittedSlotMode } from "../model/render-plan";
 import {
-  findStructureChangeStart,
+  findLaneChangeStart,
   getSlotLanes,
-  type SlotStructure,
+  type SlotLane,
 } from "../model/slot-lanes";
 import type {
   LaminarAlign,
@@ -118,19 +118,6 @@ export const SlotsRun = React.memo(function SlotsRun({
     visible.value,
     isLeadingChange
   );
-  let changeStart = -1;
-  useCommitted<SlotStructure>((committed) => {
-    const next = { units, inputGlyphs: inputLanes?.glyphs };
-    changeStart =
-      committed === undefined ? -1 : findStructureChangeStart(committed, next);
-
-    return committed !== undefined && changeStart < 0 ? committed : next;
-  });
-  const structureChanged = hasAnimated && changeStart >= 0;
-  // animate the fitted row for every value because its width can change
-  const layoutChanged = isFitted
-    ? valueChanged || isLeadingChange
-    : structureChanged;
   const lanes = useMemo(
     () =>
       getSlotLanes({
@@ -143,6 +130,20 @@ export const SlotsRun = React.memo(function SlotsRun({
       }),
     [fromValue, inputLanes, leadLength, slotMode, units, visible.value]
   );
+  let changeStart = -1;
+  useCommitted<readonly SlotLane[]>((committed) => {
+    changeStart =
+      committed === undefined
+        ? -1
+        : findLaneChangeStart(committed, lanes, slotMode);
+
+    return lanes;
+  });
+  const structureChanged = hasAnimated && changeStart >= 0;
+  // animate the fitted row for every value because its width can change
+  const layoutChanged = isFitted
+    ? valueChanged || isLeadingChange
+    : structureChanged;
   const {
     slotHeight,
     slotTextStyle,
