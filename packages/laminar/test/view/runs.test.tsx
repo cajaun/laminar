@@ -415,6 +415,39 @@ describe("rendered run contracts", () => {
     expect(driveNumber).toHaveBeenCalled();
   });
 
+  test("RUN-REEL-002 eases the visible width into the parent while the row grows", () => {
+    const { withTiming } = jest.requireMock("react-native-reanimated") as {
+      withTiming: jest.Mock;
+    };
+    const element = (value: string, width: number) => (
+      <SlotsRun
+        value={value}
+        motionRecipe={motionRecipe}
+        align="center"
+        fontSize={20}
+        slotMode="reelStep"
+        fitContentWidth={width}
+      />
+    );
+    let renderer!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      renderer = TestRenderer.create(element("$28", 180));
+    });
+    const viewport = renderer.root
+      .findAllByType(View)
+      .find((node) => typeof node.props.onLayout === "function");
+    act(() =>
+      viewport!.props.onLayout({ nativeEvent: { layout: { width: 200 } } })
+    );
+    withTiming.mockClear();
+
+    act(() => renderer.update(element("$288", 260)));
+
+    // the row and its visible edges start together on one curve
+    expect(withTiming.mock.calls.map(([width]) => width)).toEqual([260, 200]);
+    expect(withTiming.mock.calls[0][1]).toEqual(withTiming.mock.calls[1][1]);
+  });
+
   test("RUN-REEL-001 ReelStep animates symbol and digit lanes inside the fitted viewport", () => {
     driveNumber.mockClear();
     (withTiming as jest.Mock).mockClear();
