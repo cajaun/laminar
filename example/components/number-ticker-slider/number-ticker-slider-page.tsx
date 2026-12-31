@@ -46,6 +46,7 @@ function NumberTickerSliderPage({ height, width }: DemoPageProps) {
       </View>
 
       <InitialDeposit
+        store={store}
         progress={progress}
         contentWidth={contentWidth}
         horizontalInset={horizontalInset}

@@ -33,7 +33,7 @@ export const NumberTickerReadout = React.memo(function NumberTickerReadout({
           }}
         >
           <Laminar
-            text={state.value}
+            text={state.value.estimate}
             variant="number"
             numberMode="ticker"
             animationPreset="ticker"

@@ -92,67 +92,34 @@ export const numberTickerValues = [
   "$97,288.96",
 ] as const;
 
-export const numberTickerSliderValues = [
-  "$1.79",
-  "$8.95",
-  "$17.90",
-  "$35.81",
-  "$89.54",
-  "$179.08",
-  "$358.16",
-  "$895.42",
-  "$1,790.84",
-  "$3,581.69",
-  "$7,163.39",
-  "$10,743.03",
-  "$14,160.12",
-  "$17,372.92",
-  "$20,478.86",
-  "$23,584.80",
-  "$26,690.74",
-  "$29,796.68",
-  "$32,902.61",
-  "$36,008.55",
-  "$39,114.49",
-  "$42,220.43",
-  "$45,326.37",
-  "$48,432.31",
-  "$51,538.25",
-  "$54,644.19",
-  "$57,750.13",
-  "$60,856.06",
-  "$63,962.00",
-  "$67,067.94",
-  "$70,173.88",
-  "$73,279.82",
-  "$76,385.76",
-  "$79,491.70",
-  "$82,597.64",
-  "$85,703.58",
-  "$88,809.51",
-  "$91,915.45",
-  "$95,021.39",
-  "$98,127.33",
-  "$101,233",
-  "$104,339",
-  "$107,445",
-  "$110,551",
-  "$113,657",
-  "$116,762",
-  "$119,868",
-  "$122,974",
-  "$126,080",
-  "$129,186",
-  "$132,292",
-  "$135,398",
-  "$138,504",
-  "$141,610",
-  "$144,716",
-  "$147,822",
-  "$150,928",
-  "$154,034",
-  "$157,140",
-] as const;
+export const ESTIMATE_YEARS = 27;
+const ANNUAL_RATE = 0.06;
+
+// widen each step as the deposit grows so small amounts stay easy to pick
+const sliderDeposits = [
+  1, 5, 10, 20, 50, 100, 200, 500, 1_000, 2_000, 4_000, 6_000, 8_000,
+  ...Array.from({ length: 46 }, (_, step) => 10_000 + step * 2_000),
+];
+
+// drop the cents once an amount reaches the given limit
+const formatDollars = (amount: number, wholeFrom: number) => {
+  const fractionDigits = amount >= wholeFrom ? 0 : 2;
+
+  return `$${amount.toLocaleString("en-US", {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  })}`;
+};
+
+// derive each estimate from its deposit so both amounts always agree
+export const numberTickerSliderValues = sliderDeposits.map((deposit) => ({
+  deposit: formatDollars(deposit, 1_000),
+  estimate: formatDollars(
+    deposit * (1 + ANNUAL_RATE) ** ESTIMATE_YEARS,
+    100_000,
+  ),
+}));
+
 export const textIdentityWords = ["Laminar", "Linear", "Lamina"] as const;
 export const slotMechanismValues = [
   "$1,234",
@@ -161,6 +128,24 @@ export const slotMechanismValues = [
   "$1,305",
 ] as const;
 export const animationLayerValues = ["$1,234", "$1,089", "$1,980", "$1,305"] as const;
+// grow by one digit at a time so each step adds one lane
+export const reelStepMechanismValues = [
+  "$0",
+  "$2",
+  "$28",
+  "$288",
+  "$2,888",
+  "$28,888",
+  "$288,888",
+] as const;
+// add and remove places on the left while the cents stay put
+export const tickerMechanismValues = [
+  "$9.50",
+  "$12.84",
+  "$128.40",
+  "$131.75",
+  "$1,284.06",
+] as const;
 export const autoSizeValues = [
   "Run Simulation",
   "Running Simulation",
@@ -172,6 +157,8 @@ export const examplePages = [
   { id: "animationLayer", label: "Number" },
   { id: "autoSize", label: "Auto Size" },
   { id: "slotsMechanism", label: "Slots" },
+  { id: "reelStepMechanism", label: "Reel Step" },
+  { id: "tickerMechanism", label: "Ticker" },
   { id: "singleIcon", label: "Single Icon" },
   { id: "multiIcon", label: "Multiple Icons" },
   { id: "editor", label: "Editor" },
@@ -216,6 +203,8 @@ export const demoTabGroups = [
       "animationLayer",
       "autoSize",
       "slotsMechanism",
+      "reelStepMechanism",
+      "tickerMechanism",
       "singleIcon",
       "multiIcon",
     ],

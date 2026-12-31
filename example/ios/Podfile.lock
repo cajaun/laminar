@@ -2589,10 +2589,10 @@ DEPENDENCIES:
   - ExpoLinearGradient (from `../../node_modules/expo-linear-gradient/ios`)
   - ExpoLinking (from `../../node_modules/expo-linking/ios`)
   - "ExpoLogBox (from `../../node_modules/@expo/log-box`)"
-  - ExpoModulesCore (from `../../node_modules/expo/node_modules/expo-modules-core/ExpoModulesCore.podspec`)
+  - ExpoModulesCore (from `../../node_modules/expo-modules-core/ExpoModulesCore.podspec`)
   - ExpoModulesJSI (from `../../node_modules/expo-modules-jsi/apple`)
-  - ExpoModulesWorklets (from `../../node_modules/expo/node_modules/expo-modules-core/ExpoModulesWorklets.podspec`)
-  - ExpoModulesWorkletsAdapter (from `../../node_modules/expo/node_modules/expo-modules-core`)
+  - ExpoModulesWorklets (from `../../node_modules/expo-modules-core/ExpoModulesWorklets.podspec`)
+  - ExpoModulesWorkletsAdapter (from `../../node_modules/expo-modules-core`)
   - ExpoRouter (from `../../node_modules/expo-router/ios`)
   - ExpoSplashScreen (from `../../node_modules/expo-splash-screen/ios`)
   - ExpoSymbols (from `../../node_modules/expo-symbols/ios`)
@@ -2730,13 +2730,13 @@ EXTERNAL SOURCES:
   ExpoLogBox:
     :path: "../../node_modules/@expo/log-box"
   ExpoModulesCore:
-    :podspec: "../../node_modules/expo/node_modules/expo-modules-core/ExpoModulesCore.podspec"
+    :podspec: "../../node_modules/expo-modules-core/ExpoModulesCore.podspec"
   ExpoModulesJSI:
     :path: "../../node_modules/expo-modules-jsi/apple"
   ExpoModulesWorklets:
-    :podspec: "../../node_modules/expo/node_modules/expo-modules-core/ExpoModulesWorklets.podspec"
+    :podspec: "../../node_modules/expo-modules-core/ExpoModulesWorklets.podspec"
   ExpoModulesWorkletsAdapter:
-    :path: "../../node_modules/expo/node_modules/expo-modules-core"
+    :path: "../../node_modules/expo-modules-core"
   ExpoRouter:
     :path: "../../node_modules/expo-router/ios"
   ExpoSplashScreen:
@@ -2946,7 +2946,7 @@ SPEC CHECKSUMS:
   ExpoLinearGradient: f08a0dea5ad3fe23042d15b1ced831312c9141b8
   ExpoLinking: b2f2952392549ef78f9c4b37fad836e4180de4e4
   ExpoLogBox: 80957303325cd4439137765c90a87d7f22aaf2ff
-  ExpoModulesCore: 7ecb985c1c5063028fe785a54c9d8d81ab7faf20
+  ExpoModulesCore: 33f8cc862a45ad6d6aad83b796bd041bf91e5591
   ExpoModulesJSI: b767422763350d2b248fb218f71bbb286fd2ee77
   ExpoModulesWorklets: 22d1898cfa60b815ffc7421c775e2e6a1bd8dc82
   ExpoModulesWorkletsAdapter: f750095b747d9b9b24772315b712721a6b22e6a9

@@ -12,6 +12,7 @@ export type MorphAnimationPresetName =
   | "smooth"
   | "snappy"
   | "bouncy"
+  | "step"
   | "ticker";
 
 export type MorphContentVariant = "text" | "number" | "slots";
@@ -49,6 +50,11 @@ export type MorphAnimationPreset =
       readonly type: "spring";
       readonly duration: number;
       readonly bounce: number;
+    }
+  | {
+      // settle with one critically damped spring for every moving part
+      readonly type: "settle";
+      readonly duration: number;
     };
 
 export type GlyphToken = {
@@ -68,6 +74,8 @@ export type MotionRecipe = {
   readonly enterTransition: EntryExitAnimationFunction;
   readonly exitTransition: EntryExitAnimationFunction;
   readonly driveNumber: (toValue: number) => number;
+  // follow the layout curve when a shared value moves with laid out lanes
+  readonly driveLayout: (toValue: number) => number;
 };
 
 export type MorphingTextProps = {

@@ -1,10 +1,52 @@
 import React from "react";
 import { Text, View } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
+import { Laminar } from "react-native-laminar";
 import { PressableScale } from "@/shared/ui/pressable-scale";
 import { AnimatedSlider } from "@/components/animated-slider";
+import { useCyclicValueStoreSnapshot } from "@/components/morph-demo/use-demo-state";
+import type { NumberTickerStore } from "../core/types";
+
+const DEPOSIT_FONT_SIZE = 36;
+const DEPOSIT_LINE_HEIGHT = 44;
+
+// subscribe here so dragging renders the amount and leaves the slider alone
+const DepositAmount = React.memo(function DepositAmount({
+  store,
+  color,
+}: {
+  readonly store: NumberTickerStore;
+  readonly color: string;
+}) {
+  const { value } = useCyclicValueStoreSnapshot(store);
+
+  return (
+    <View
+      style={{ width: "100%", height: DEPOSIT_LINE_HEIGHT, marginTop: 4 }}
+    >
+      <Laminar
+        text={value.deposit}
+        variant="slots"
+        shadow
+        autoSize
+        align="center"
+        clipToBounds={false}
+        containerStyle={{ alignSelf: "center" }}
+        style={{
+          color,
+          fontFamily: "Sf-bold",
+          fontSize: DEPOSIT_FONT_SIZE,
+          lineHeight: DEPOSIT_LINE_HEIGHT,
+          fontVariant: ["tabular-nums"],
+          textAlign: "center",
+        }}
+      />
+    </View>
+  );
+});
 
 type InitialDepositProps = {
+  readonly store: NumberTickerStore;
   readonly progress: SharedValue<number>;
   readonly contentWidth: number;
   readonly horizontalInset: number;
@@ -15,6 +57,7 @@ type InitialDepositProps = {
 };
 
 export const InitialDeposit = React.memo(function InitialDeposit({
+  store,
   progress,
   contentWidth,
   horizontalInset,
@@ -44,18 +87,7 @@ export const InitialDeposit = React.memo(function InitialDeposit({
       >
         Initial Deposit
       </Text>
-      <Text
-        style={{
-          marginTop: 4,
-          color: primaryColor,
-          fontFamily: "Sf-bold",
-          fontSize: 36,
-          lineHeight: 44,
-          textAlign: "center",
-        }}
-      >
-        $100,000
-      </Text>
+      <DepositAmount store={store} color={primaryColor} />
       <View style={{ width: "100%", marginTop: 34 }}>
         <AnimatedSlider
           progress={progress}

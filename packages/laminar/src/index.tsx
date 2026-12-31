@@ -61,9 +61,16 @@ export const Laminar = React.memo(function Laminar({
     hasLeading: Boolean(leading),
     isCenteredShell: StyleSheet.flatten(containerStyle)?.alignSelf === "center",
   });
+  const isFitted = sizing === "fitted";
   const isNumericRun = renderer === "slots" || renderer === "ticker";
   const { motionRecipe, slotsMotionRecipe, tickerMotionRecipe } =
-    useMorphMotion({ variant, numberMode, animationPreset, animationDuration });
+    useMorphMotion({
+      variant,
+      numberMode,
+      animationPreset,
+      animationDuration,
+      isFitted,
+    });
   const { textStyle } = useMorphTextStyle({
     fontSize,
     color,
@@ -94,7 +101,6 @@ export const Laminar = React.memo(function Laminar({
         : undefined,
       leadingGap,
     });
-  const isFitted = sizing === "fitted";
   const fitted = useFittedContent(value, flattenedStyle, styleKey, isFitted);
 
   const measurement = shouldMeasure ? (

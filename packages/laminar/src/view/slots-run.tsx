@@ -202,7 +202,8 @@ export const SlotsRun = React.memo(function SlotsRun({
             {...shared}
             digit={Number(lane.unit)}
             initialDigit={lane.initialDigit}
-            structureChanged={isAffected}
+            // fitted digits rise into view at full opacity
+            structureChanged={isAffected && !isFitted}
             animateIn={hasAnimated}
             textStyle={slotTextStyle}
             reelTextStyle={reelTextStyle}
@@ -218,7 +219,8 @@ export const SlotsRun = React.memo(function SlotsRun({
             initialDigit={lane.initialDigit}
             direction={direction}
             exitDirectionRef={exitDirectionRef}
-            structureChanged={isAffected}
+            // fitted digits rise into view at full opacity
+            structureChanged={isAffected && !isFitted}
             animateIn={hasAnimated}
             textStyle={slotTextStyle}
             reelTextStyle={reelTextStyle}

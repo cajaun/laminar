@@ -13,6 +13,7 @@ const motionRecipe: MotionRecipe = {
   enterTransition,
   exitTransition,
   driveNumber: (value) => value,
+  driveLayout: (value) => value,
 };
 
 const animatedText = (

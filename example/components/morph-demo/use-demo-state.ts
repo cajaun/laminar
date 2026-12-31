@@ -12,7 +12,9 @@ import {
   numberValues,
   numberTickerValues,
   numberTickerSliderValues,
+  reelStepMechanismValues,
   slotMechanismValues,
+  tickerMechanismValues,
   standaloneWords,
   singleIconValues,
   stepBackward,
@@ -197,6 +199,14 @@ export function useConfirmationDemoStore() {
 
 export function useSlotMechanismDemoStore() {
   return useCyclicValueStore(slotMechanismValues);
+}
+
+export function useReelStepMechanismDemoStore() {
+  return useCyclicValueStore(reelStepMechanismValues);
+}
+
+export function useTickerMechanismDemoStore() {
+  return useCyclicValueStore(tickerMechanismValues);
 }
 
 export function useNumberTickerDemoStore() {

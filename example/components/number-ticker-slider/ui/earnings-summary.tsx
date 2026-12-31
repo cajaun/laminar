@@ -1,5 +1,6 @@
 import React from "react";
 import { Text, View } from "react-native";
+import { ESTIMATE_YEARS } from "@/components/morph-demo/demo-data";
 import type { NumberTickerStore } from "../core/types";
 import { NumberTickerReadout } from "./number-ticker-readout";
 
@@ -75,7 +76,7 @@ export const EarningsSummary = React.memo(function EarningsSummary({
           textAlign: "center",
         }}
       >
-        Estimated Value in 27 Years
+        {`Estimated Value in ${ESTIMATE_YEARS} Years`}
       </Text>
     </View>
   );

@@ -10,7 +10,6 @@ import { View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
 } from "react-native-reanimated";
 import type { LaminarAlign, MotionRecipe } from "../../types";
 import { contentAlignStyles, rowStyle } from "../row-styles";
@@ -72,12 +71,7 @@ export const FittedViewport = React.memo(function FittedViewport({
 
     // share one curve so an unscaled row keeps both widths equal
     const drive = (width: number) =>
-      hasInitializedRef.current
-        ? withTiming(width, {
-            duration: motionRecipe.durationMs,
-            easing: motionRecipe.easing,
-          })
-        : width;
+      hasInitializedRef.current ? motionRecipe.driveLayout(width) : width;
 
     drivenWidthRef.current = targetWidth;
     animatedWidth.value = drive(targetWidth);
@@ -86,8 +80,7 @@ export const FittedViewport = React.memo(function FittedViewport({
   }, [
     animatedWidth,
     availableWidth,
-    motionRecipe.durationMs,
-    motionRecipe.easing,
+    motionRecipe,
     targetWidth,
     visibleWidth,
   ]);

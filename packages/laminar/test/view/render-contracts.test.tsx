@@ -287,4 +287,26 @@ describe("render contracts", () => {
       }
     }
   );
+
+  test.each(["reelStep", "input"] as const)(
+    "RC-REG-001 %s digits rise into view without a fade",
+    (slotMode) => {
+      const element = (text: string) => (
+        <Laminar text={text} variant="slots" slotMode={slotMode} fontSize={20} locale="en-US" />
+      );
+      const renderer = mount(element("$888"));
+      flushLayout(renderer);
+      update(renderer, element("$8,888"));
+      flushLayout(renderer);
+      const fading = renderer.root
+        .findAllByType(View)
+        .filter((node) => typeof node.props.entering === "function");
+
+      // only the new separator fades
+      expect(fading).toHaveLength(1);
+      expect(
+        fading[0].findAllByType(Text).some((node) => node.props.children === ",")
+      ).toBe(true);
+    }
+  );
 });

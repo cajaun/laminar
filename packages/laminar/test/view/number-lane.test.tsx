@@ -15,6 +15,7 @@ const motionRecipe: MotionRecipe = {
   enterTransition: transition,
   exitTransition: transition,
   driveNumber: (value) => value,
+  driveLayout: (value) => value,
 };
 
 const renderLane = (

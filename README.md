@@ -294,7 +294,7 @@ icon replacement transition:
 | `fontStyle` | `StyleProp<TextStyle>` | `undefined` | Shared font style layer |
 | `containerStyle` | `StyleProp<ViewStyle>` | `undefined` | Outer shell style |
 | `animationDuration` | `number` | preset duration | Duration override in milliseconds |
-| `animationPreset` | `"default" \| "smooth" \| "snappy" \| "bouncy" \| "ticker"` | variant default | Motion recipe |
+| `animationPreset` | `"default" \| "smooth" \| "snappy" \| "bouncy" \| "step" \| "ticker"` | variant default | Motion recipe |
 | `autoSize` | `boolean` | `true` | Measure and animate the inline width |
 | `clipToBounds` | `boolean` | `false` | Hide content outside the viewport |
 
@@ -314,10 +314,12 @@ The final `style` value wins when layers define the same property.
 | `smooth` | Spring with no bounce | 400 ms |
 | `snappy` | Spring with light bounce | 350 ms |
 | `bouncy` | Spring with more bounce | 500 ms |
+| `step` | Quick spring with no bounce for growing amounts | 175 ms |
 | `ticker` | In-place number ticker timing | 300 ms |
 
 Text uses `default` unless you choose a preset. Number and slot variants use
-`snappy`; ticker number mode uses `ticker`.
+`snappy`; ticker number mode uses `ticker`. The `reelStep` and `input` slot modes
+use `step`.
 
 `animationDuration` replaces the preset duration:
 

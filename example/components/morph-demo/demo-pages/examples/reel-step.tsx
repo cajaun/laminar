@@ -39,7 +39,6 @@ const ReelStepPreview = React.memo(function ReelStepPreview({
       text={state.value}
       variant="slots"
       slotMode="reelStep"
-      animationPreset="smooth"
       shadow
       fontSize={72}
       align="center"

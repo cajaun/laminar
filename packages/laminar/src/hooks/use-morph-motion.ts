@@ -12,6 +12,8 @@ type Params = {
   readonly numberMode?: MorphNumberMode;
   readonly animationPreset?: MorphAnimationPresetName;
   readonly animationDuration?: number;
+  // fitted rows move lanes, digits and scale on one curve
+  readonly isFitted?: boolean;
 };
 
 type MorphMotion = {
@@ -27,10 +29,13 @@ export const useMorphMotion = ({
   numberMode,
   animationPreset,
   animationDuration,
+  isFitted = false,
 }: Params): MorphMotion => {
   const isTicker = variant === "number" && numberMode === "ticker";
   // use a shorter default duration for numeric lane updates
-  const slotsPreset = animationPreset ?? (variant === "text" ? "default" : "snappy");
+  const slotsPreset =
+    animationPreset ??
+    (isFitted ? "step" : variant === "text" ? "default" : "snappy");
   const tickerPreset = animationPreset ?? "ticker";
   const slotsMotionRecipe = useMemo(
     // keep hidden slot props stable while ticker mode is active

@@ -7,12 +7,21 @@ jest.mock("react-native-reanimated", () => {
   const layoutTransition: {
     duration: jest.Mock;
     easing: jest.Mock;
+    springify: jest.Mock;
+    mass: jest.Mock;
+    stiffness: jest.Mock;
+    damping: jest.Mock;
   } = {
     duration: jest.fn(),
     easing: jest.fn(),
+    springify: jest.fn(),
+    mass: jest.fn(),
+    stiffness: jest.fn(),
+    damping: jest.fn(),
   };
-  layoutTransition.duration.mockImplementation(() => layoutTransition);
-  layoutTransition.easing.mockImplementation(() => layoutTransition);
+  for (const method of Object.values(layoutTransition)) {
+    method.mockImplementation(() => layoutTransition);
+  }
 
   return {
     __esModule: true,

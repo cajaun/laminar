@@ -39,11 +39,29 @@ export const MOTION_PRESETS: Record<
     duration: 0.5,
     bounce: 0.3,
   },
+  step: {
+    type: "settle",
+    duration: 0.175,
+  },
   ticker: {
     duration: 0.3,
     ease: TICKER_CURVE,
   },
 } as const;
+
+// a critically damped spring covers 99 percent of its travel at this phase
+const SETTLED_PHASE = 6.64;
+
+// find the spring that settles within the requested duration
+const getSettleSpring = (durationMs: number) => {
+  const frequency = (SETTLED_PHASE * 1000) / Math.max(1, durationMs);
+
+  return {
+    mass: 1,
+    stiffness: frequency ** 2,
+    damping: 2 * frequency,
+  };
+};
 
 // convert public durations from seconds to milliseconds
 const toMilliseconds = (seconds: number) => Math.round(seconds * 1000);
@@ -75,6 +93,14 @@ const createOpacityTransition = (
   };
 };
 
+const createTimingDriver =
+  (durationMs: number, easing: NonNullable<WithTimingConfig["easing"]>) =>
+  (toValue: number) => {
+    "worklet";
+
+    return withTiming(toValue, { duration: durationMs, easing });
+  };
+
 const RECIPE_CACHE_LIMIT = 32;
 const recipeCache = new Map<string, MotionRecipe>();
 
@@ -105,6 +131,29 @@ const createMotionRecipe = (
   const preset = MOTION_PRESETS[presetName];
   const durationMs = durationOverride ?? toMilliseconds(preset.duration);
 
+  if ("type" in preset && preset.type === "settle") {
+    const spring = getSettleSpring(durationMs);
+    const easing = Easing.bezier(...DEFAULT_CURVE);
+    const drive = (toValue: number) => {
+      "worklet";
+
+      return withSpring(toValue, { ...spring, overshootClamping: true });
+    };
+
+    return {
+      durationMs,
+      easing,
+      layoutTransition: LinearTransition.springify()
+        .mass(spring.mass)
+        .stiffness(spring.stiffness)
+        .damping(spring.damping),
+      enterTransition: createOpacityTransition(0, 1, durationMs, easing),
+      exitTransition: createOpacityTransition(1, 0, durationMs, easing),
+      driveNumber: drive,
+      driveLayout: drive,
+    };
+  }
+
   if ("type" in preset && preset.type === "spring") {
     const dampingRatio = toDampingRatio(preset.bounce);
     const driveDampingRatio = clampSpring ? 1 : dampingRatio;
@@ -129,6 +178,7 @@ const createMotionRecipe = (
           overshootClamping: driveOvershootClamping,
         });
       },
+      driveLayout: createTimingDriver(durationMs, easing),
     };
   }
 
@@ -147,13 +197,7 @@ const createMotionRecipe = (
     ),
     enterTransition: createOpacityTransition(0, 1, durationMs, easing),
     exitTransition: createOpacityTransition(1, 0, durationMs, easing),
-    driveNumber: (toValue) => {
-      "worklet";
-
-      return withTiming(toValue, {
-        duration: durationMs,
-        easing,
-      });
-    },
+    driveNumber: createTimingDriver(durationMs, easing),
+    driveLayout: createTimingDriver(durationMs, easing),
   };
 };

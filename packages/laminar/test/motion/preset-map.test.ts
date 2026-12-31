@@ -9,6 +9,7 @@ describe("motion recipe resolution", () => {
     ["MP-EP-002 smooth", "smooth", 400],
     ["MP-EP-003 snappy", "snappy", 350],
     ["MP-EP-004 bouncy", "bouncy", 500],
+    ["MP-EP-006 step", "step", 175],
     ["MP-EP-005 ticker", "ticker", 300],
   ] as const)("%s resolves documented preset duration", (_id, preset, duration) => {
     expect(resolveMotionRecipe(preset).durationMs).toBe(duration);
@@ -22,7 +23,7 @@ describe("motion recipe resolution", () => {
     expect(resolveMotionRecipe("snappy", 16.5).durationMs).toBe(16.5);
   });
 
-  test.each(["default", "smooth", "snappy", "bouncy", "ticker"] as const)(
+  test.each(["default", "smooth", "snappy", "bouncy", "step", "ticker"] as const)(
     "MP-DT-001 %s supplies every motion contract member",
     (preset) => {
       const recipe = resolveMotionRecipe(preset, 120);
@@ -32,6 +33,7 @@ describe("motion recipe resolution", () => {
       expect(typeof recipe.exitTransition).toBe("function");
       expect(typeof recipe.driveNumber).toBe("function");
       expect(recipe.driveNumber(42)).toBeDefined();
+      expect(recipe.driveLayout(42)).toBeDefined();
     }
   );
 
@@ -54,6 +56,7 @@ describe("motion recipe resolution", () => {
       "default",
       "smooth",
       "snappy",
+      "step",
       "ticker",
     ]);
 
@@ -64,6 +67,42 @@ describe("motion recipe resolution", () => {
         expect(preset.bounce).toBeLessThanOrEqual(1);
       }
     }
+  });
+
+  test("MP-DT-003 step drives lanes, digits and row width on one spring", () => {
+    const { LinearTransition } = jest.requireMock("react-native-reanimated") as {
+      LinearTransition: Record<string, jest.Mock>;
+    };
+    LinearTransition.stiffness.mockClear();
+    LinearTransition.damping.mockClear();
+    const recipe = resolveMotionRecipe("step", 174);
+    const { config } = recipe.driveNumber(1) as unknown as {
+      config: { stiffness: number; damping: number; mass: number };
+    };
+
+    expect(recipe.driveLayout(1)).toEqual(recipe.driveNumber(1));
+    expect(LinearTransition.stiffness).toHaveBeenCalledWith(config.stiffness);
+    expect(LinearTransition.damping).toHaveBeenCalledWith(config.damping);
+    // critical damping reaches the target without a bounce
+    expect(config.damping).toBeCloseTo(
+      2 * Math.sqrt(config.stiffness * config.mass)
+    );
+  });
+
+  test("MP-DT-004 step travel matches the measured reference frames", () => {
+    const { config } = resolveMotionRecipe("step").driveNumber(1) as unknown as {
+      config: { stiffness: number };
+    };
+    const frequency = Math.sqrt(config.stiffness);
+    const measured = [0.07, 0.29, 0.51, 0.67, 0.8, 0.87, 0.93, 0.96];
+
+    measured.forEach((progress, frame) => {
+      // the first captured frame lands within one display refresh
+      const phase = (frequency * (frame + 0.7)) / 60;
+      expect(
+        Math.abs(1 - (1 + phase) * Math.exp(-phase) - progress)
+      ).toBeLessThan(0.02);
+    });
   });
 
   test("MP-ST-001 shares equal recipes and bounds the cache", () => {

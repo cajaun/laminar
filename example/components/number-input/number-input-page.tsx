@@ -50,7 +50,6 @@ const NumberInputPreview = React.memo(function NumberInputPreview({
       slotMode="input"
       locale="en-US"
       caretIndex={formattedValue.length}
-      animationPreset="smooth"
       shadow
       fontSize={72}
       align="center"

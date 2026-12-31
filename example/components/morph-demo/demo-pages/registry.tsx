@@ -5,9 +5,11 @@ import {
   AnimationLayerDemoPage,
   AutoSizeDemoPage,
   MultiIconDemoPage,
+  ReelStepMechanismDemoPage,
   SingleIconDemoPage,
   SlotsDemoPage,
   TextIdentityDemoPage,
+  TickerMechanismDemoPage,
 } from "./how-it-works";
 import {
   ButtonDemoPage,
@@ -31,6 +33,8 @@ export const demoPageComponents: Record<
   animationLayer: AnimationLayerDemoPage,
   autoSize: AutoSizeDemoPage,
   slotsMechanism: SlotsDemoPage,
+  reelStepMechanism: ReelStepMechanismDemoPage,
+  tickerMechanism: TickerMechanismDemoPage,
   singleIcon: SingleIconDemoPage,
   multiIcon: MultiIconDemoPage,
   editor: EditorDemoPage,

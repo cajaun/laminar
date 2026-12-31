@@ -1,6 +1,5 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { withTiming } from "react-native-reanimated";
 import TestRenderer, { act } from "react-test-renderer";
 import type { MotionRecipe } from "../../src/types";
 import { NumberRun } from "../../src/view/number-run";
@@ -17,6 +16,7 @@ const exitTransition = jest.fn(() => ({
   animations: {},
 }));
 const driveNumber = jest.fn((value: number) => value);
+const driveLayout = jest.fn((value: number) => value);
 const motionRecipe: MotionRecipe = {
   durationMs: 120,
   easing: ((value: number) => value) as never,
@@ -24,6 +24,7 @@ const motionRecipe: MotionRecipe = {
   enterTransition,
   exitTransition,
   driveNumber,
+  driveLayout,
 };
 
 describe("rendered run contracts", () => {
@@ -415,10 +416,7 @@ describe("rendered run contracts", () => {
     expect(driveNumber).toHaveBeenCalled();
   });
 
-  test("RUN-REEL-002 eases the visible width into the parent while the row grows", () => {
-    const { withTiming } = jest.requireMock("react-native-reanimated") as {
-      withTiming: jest.Mock;
-    };
+  test("RUN-REEL-003 eases the visible width into the parent while the row grows", () => {
     const element = (value: string, width: number) => (
       <SlotsRun
         value={value}
@@ -439,18 +437,17 @@ describe("rendered run contracts", () => {
     act(() =>
       viewport!.props.onLayout({ nativeEvent: { layout: { width: 200 } } })
     );
-    withTiming.mockClear();
+    driveLayout.mockClear();
 
     act(() => renderer.update(element("$288", 260)));
 
     // the row and its visible edges start together on one curve
-    expect(withTiming.mock.calls.map(([width]) => width)).toEqual([260, 200]);
-    expect(withTiming.mock.calls[0][1]).toEqual(withTiming.mock.calls[1][1]);
+    expect(driveLayout.mock.calls.map(([width]) => width)).toEqual([260, 200]);
   });
 
   test("RUN-REEL-001 ReelStep animates symbol and digit lanes inside the fitted viewport", () => {
     driveNumber.mockClear();
-    (withTiming as jest.Mock).mockClear();
+    driveLayout.mockClear();
     let renderer!: TestRenderer.ReactTestRenderer;
     const renderReelStep = (value: string, fitContentWidth: number) => (
       <SlotsRun
@@ -507,10 +504,7 @@ describe("rendered run contracts", () => {
       renderer.update(renderReelStep("$12345.89", 100));
     });
 
-    expect(withTiming).toHaveBeenCalledWith(100, {
-      duration: motionRecipe.durationMs,
-      easing: motionRecipe.easing,
-    });
+    expect(driveLayout).toHaveBeenCalledWith(100);
     expect(driveNumber).toHaveBeenCalled();
 
     act(() => {
