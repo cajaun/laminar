@@ -1,9 +1,23 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { ChartText } from "@/components/morphing-chart/ui/primitives/chart-text";
 import { ETHEREUM_DESCRIPTION_PARAGRAPHS } from "@/components/morphing-chart/ui/content";
-import { REFERENCE_GRAY } from "@/components/morphing-chart/core/model/chart-config";
-import { SFIcon } from "@/components/morphing-chart/ui/primitives/sf-icon";
 import { useMorphingChartTheme } from "@/components/morphing-chart/ui/morphing-chart-theme";
+
+const PARAGRAPH_LINE_WIDTHS = [13, 7.5, 10] as const;
+
+function ParagraphIcon({ color }: { color: string }) {
+  return (
+    <View style={{ width: 15, gap: 2.4 }}>
+      {PARAGRAPH_LINE_WIDTHS.map((width) => (
+        <View
+          key={width}
+          style={{ width, height: 1.5, borderRadius: 1, backgroundColor: color }}
+        />
+      ))}
+    </View>
+  );
+}
 
 type DescriptionSectionProps = {
   width: number;
@@ -13,32 +27,25 @@ function DescriptionSectionComponent({ width }: DescriptionSectionProps) {
   const theme = useMorphingChartTheme();
 
   return (
-    <View className="mt-7.5" style={{ width }}>
-      <View className="flex-row items-center gap-3">
-        <SFIcon
-          name="line.3.horizontal"
-          size={20}
-          color={REFERENCE_GRAY}
-          weight="medium"
-          fallback="☰"
-          fallbackSize={18}
-        />
-        <Text
-          className="font-sf-bold text-[21px] leading-6.5"
+    <View className="mt-[28px]" style={{ width }}>
+      <View className="flex-row items-center gap-[10px]">
+        <ParagraphIcon color={theme.secondary} />
+        <ChartText
+          className="font-runde-semibold text-[16.5px] leading-[24px]"
           style={{ color: theme.primary }}
         >
           Description
-        </Text>
+        </ChartText>
       </View>
-      <View className="mt-3.5">
+      <View className="mt-[8px]">
         {ETHEREUM_DESCRIPTION_PARAGRAPHS.map((paragraph, index) => (
-          <Text
+          <ChartText
             key={paragraph.slice(0, 24)}
-            className={`${index > 0 ? "mt-3.5 " : ""}font-sf-medium text-[18px] leading-6`}
+            className={`${index > 0 ? "mt-[14px] " : ""}font-runde-medium text-[16.25px] leading-[24px]`}
             style={{ color: theme.secondary }}
           >
             {paragraph}
-          </Text>
+          </ChartText>
         ))}
       </View>
     </View>

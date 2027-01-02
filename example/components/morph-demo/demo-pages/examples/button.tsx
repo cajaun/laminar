@@ -55,7 +55,7 @@ const ButtonPreview = React.memo(function ButtonPreview({
         clipToBounds={false}
         style={{
           color: theme.accentForeground,
-          fontFamily: "Sf-semibold",
+          fontWeight: "600",
           fontSize: 32,
         }}
       />

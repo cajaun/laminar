@@ -87,8 +87,12 @@ export const getSlotLanes = ({
             ? `slot:reel-step:${ordinal}`
             : `slot:${units.length - 1 - index}`),
         unit,
-        // roll the first digit through the wheel and step the digits after it
-        kind: isStepped && ordinal > 0 ? "rising" : "reel",
+        // roll the first reel step digit through the wheel and step the rest
+        // typed digits replace each other without the numbers between them
+        kind:
+          isStepped && (ordinal > 0 || slotMode === "input")
+            ? "rising"
+            : "reel",
         isLead,
         initialDigit: readInitialDigit(index, ordinal),
       };

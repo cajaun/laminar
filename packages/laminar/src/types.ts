@@ -18,7 +18,8 @@ export type MorphAnimationPresetName =
 export type MorphContentVariant = "text" | "number" | "slots";
 // numeric renderers share the laminar shell and choose their own value motion
 export type MorphNumberMode = "morph" | "ticker" | "slots";
-export type SlotMode = "standard" | "reelStep" | "input";
+// direct rolls each digit straight to its value and follows animated text in place
+export type SlotMode = "standard" | "direct" | "reelStep" | "input";
 export type LaminarAlign = "left" | "center" | "right";
 
 // text keys keep leading content paired with the displayed value
@@ -114,6 +115,8 @@ export type MorphingTextProps = {
   readonly animationDuration?: number;
   readonly animationPreset?: MorphAnimationPresetName;
   readonly autoSize?: boolean;
+  // follow the system text size in direct slots
+  readonly allowFontScaling?: boolean;
   readonly clipToBounds?: boolean;
 };
 

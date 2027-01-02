@@ -68,6 +68,7 @@ type SlotDigitLaneProps = SlotLaneProps & {
   // read the latest flow when the lane leaves without another render
   readonly exitDirectionRef: RefObject<NumericFlowDirection>;
   readonly animateIn: boolean;
+  readonly handoff?: number;
 };
 
 export const SlotDigitLane = React.memo(
@@ -77,6 +78,7 @@ export const SlotDigitLane = React.memo(
     direction,
     exitDirectionRef,
     animateIn,
+    handoff = 0,
     motionRecipe,
     slotHeight,
     textStyle,
@@ -98,10 +100,24 @@ export const SlotDigitLane = React.memo(
       driven: number | null | undefined;
     }>({ digit: startDigit, target: startDigit, driven: undefined });
     const motionRecipeRef = useRef(motionRecipe);
+    const handoffRef = useRef(handoff);
 
     useLayoutEffect(() => {
       const reel = reelRef.current;
       motionRecipeRef.current = motionRecipe;
+
+      // continue a mounted reel from the digit that the ticker showed last
+      if (handoffRef.current !== handoff) {
+        handoffRef.current = handoff;
+
+        if (handoff > 0) {
+          const shownDigit = initialDigit ?? digit;
+          reel.digit = shownDigit;
+          reel.target = shownDigit;
+          reel.driven = shownDigit;
+          current.value = shownDigit;
+        }
+      }
 
       reel.target += getReelDelta(reel.digit, digit, direction);
       reel.digit = digit;
@@ -116,7 +132,15 @@ export const SlotDigitLane = React.memo(
       if (!startsSettled) {
         current.value = motionRecipe.driveNumber(reel.target);
       }
-    }, [animateIn, current, digit, direction, initialDigit, motionRecipe]);
+    }, [
+      animateIn,
+      current,
+      digit,
+      direction,
+      handoff,
+      initialDigit,
+      motionRecipe,
+    ]);
 
     useEffect(
       () => () => {

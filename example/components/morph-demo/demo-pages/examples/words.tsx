@@ -28,7 +28,7 @@ const WordsPreview = React.memo(function WordsPreview({
       align="center"
       style={{
         color: theme.primary,
-        fontFamily: "Sf-semibold",
+        fontWeight: "600",
         fontSize: 40,
       }}
     />

@@ -46,7 +46,7 @@ const SingleIconValue = React.memo(function SingleIconValue({
   const previewTextStyle = React.useMemo(
     () => ({
       color: theme.primary,
-      fontFamily: "Sf-semibold" as const,
+      fontWeight: "600" as const,
       fontSize: 36,
       textAlign: "center" as const,
     }),

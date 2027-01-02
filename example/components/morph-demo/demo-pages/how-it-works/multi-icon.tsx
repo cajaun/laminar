@@ -50,7 +50,7 @@ const MultiIconValue = React.memo(function MultiIconValue({
   const previewTextStyle = React.useMemo(
     () => ({
       color: theme.primary,
-      fontFamily: "Sf-semibold" as const,
+      fontWeight: "600" as const,
       fontSize: 32,
     }),
     [theme.primary],

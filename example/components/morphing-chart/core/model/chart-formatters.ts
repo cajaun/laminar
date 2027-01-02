@@ -1,7 +1,9 @@
 import type { RangeType } from "@/components/morphing-chart/data/chart-data";
 
 const MINUTES_PER_HOUR = 60;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+const DAY_LABEL_STEP_MS = 5 * MINUTE_MS;
 
 const MONTH_NAMES_SHORT = [
   "Jan",
@@ -85,6 +87,8 @@ export function getCursorLabel(
   const progress = getProgress(index, pointCount);
   const todayStart = getTodayStart();
 
+  if (index === pointCount - 1) return "LIVE";
+
   if (range === "1H") {
     const totalMinutes = 3 * MINUTES_PER_HOUR + 5 + Math.round(progress * 60);
     const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR) % 24;
@@ -96,14 +100,18 @@ export function getCursorLabel(
   }
 
   if (range === "1D") {
-    const start = todayStart - (1 * MINUTES_PER_HOUR + 25) * 60 * 1000;
-    const end = todayStart + (11 * MINUTES_PER_HOUR + 25) * 60 * 1000;
-    const date = getDateAtProgress(start, end - start, progress);
+    const now = new Date();
+    const minutesToday = now.getHours() * MINUTES_PER_HOUR + now.getMinutes();
+    const end = todayStart + minutesToday * MINUTE_MS;
+    const date = getDateAtProgress(end - DAY_MS, DAY_MS, progress);
+    const rounded = new Date(
+      Math.round(date.getTime() / DAY_LABEL_STEP_MS) * DAY_LABEL_STEP_MS,
+    );
 
-    // use time labels after the local date changes at midnight
-    return index === 0
-      ? `${formatMonthDay(date)} ${formatTime(date)}`
-      : formatTime(date);
+    // show the date until the label reaches today
+    return rounded.getTime() < todayStart
+      ? `${formatMonthDay(rounded)} ${formatTime(rounded)}`
+      : formatTime(rounded);
   }
 
   if (range === "1W") {

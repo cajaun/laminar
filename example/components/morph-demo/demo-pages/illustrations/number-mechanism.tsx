@@ -72,7 +72,7 @@ const NumberPrefixLane = React.memo(function NumberPrefixLane({
       <Text
         style={{
           color,
-          fontFamily: "Sf-semibold",
+          fontWeight: "600",
           fontSize: 25,
           lineHeight: laneTextHeight,
           fontVariant: ["tabular-nums"],
@@ -98,7 +98,7 @@ const NumberDigitLane = React.memo(function NumberDigitLane({
   const textStyle = React.useMemo(
     () => ({
       color,
-      fontFamily: "Sf-semibold" as const,
+      fontWeight: "600" as const,
       fontSize: 25,
       lineHeight: laneTextHeight,
       fontVariant: ["tabular-nums"] as ["tabular-nums"],
@@ -153,7 +153,7 @@ export function NumberMechanism({ current }: NumberMechanismProps) {
             style={{
               marginBottom: 8,
               color: theme.secondary,
-              fontFamily: "Sf-semibold",
+              fontWeight: "600",
               fontSize: 12,
               letterSpacing: 0.5,
               textAlign: "center",
@@ -177,7 +177,7 @@ export function NumberMechanism({ current }: NumberMechanismProps) {
             <Text
               style={{
                 color: theme.secondary,
-                fontFamily: "Sf-semibold",
+                fontWeight: "600",
                 fontSize: 25,
                 fontVariant: ["tabular-nums"],
                 textAlign: "center",
@@ -192,7 +192,7 @@ export function NumberMechanism({ current }: NumberMechanismProps) {
             style={{
               marginBottom: 8,
               color: theme.accent,
-              fontFamily: "Sf-semibold",
+              fontWeight: "600",
               fontSize: 12,
               letterSpacing: 0.5,
               textAlign: "center",

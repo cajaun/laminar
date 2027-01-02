@@ -34,7 +34,7 @@ const SlotsValue = React.memo(function SlotsValue({
   const previewTextStyle = React.useMemo(
     () => ({
       color: theme.primary,
-      fontFamily: "Sf-semibold" as const,
+      fontWeight: "600" as const,
       fontSize: 62,
       lineHeight: 78,
       fontVariant: ["tabular-nums"] as ["tabular-nums"],

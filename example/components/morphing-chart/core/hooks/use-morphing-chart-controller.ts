@@ -18,7 +18,6 @@ import {
   getCursorLabel,
 } from "@/components/morphing-chart/core/model/chart-formatters";
 import {
-  getCachedCursorDisplayValues,
   getCursorDisplayValue,
 } from "@/components/morphing-chart/core/model/cursor-values";
 import {
@@ -27,10 +26,7 @@ import {
 } from "@/components/morphing-chart/core/model/series";
 import { useChartCursor } from "@/components/morphing-chart/core/hooks/use-chart-cursor";
 import { useChartMorph } from "@/components/morphing-chart/core/hooks/use-chart-morph";
-import type { MorphNumberMode } from "react-native-laminar";
 
-const EMPTY_TICKER_VALUES: readonly number[] = [];
-const EMPTY_CURSOR_LABELS: readonly string[] = [];
 
 type UseMorphingChartControllerOptions = {
   chartWidth: number;
@@ -63,6 +59,7 @@ export function useMorphingChartController({
     animateTo,
     animatedGraphWidth,
     animatedLinePath,
+    hasEndpoint,
     rangeSelectionProgress,
     rangeTransitionFrom,
     rangeTransitionTo,
@@ -77,7 +74,6 @@ export function useMorphingChartController({
     clearCursor,
     clearCursorReadout,
     cursor,
-    cursorIndex,
     cursorIndexShared,
     cursorScale,
     cursorX,
@@ -85,7 +81,6 @@ export function useMorphingChartController({
     fadeProgress,
     isScrubbing,
     panGesture,
-    releasedCursor,
     stopScrubbing,
   } = useChartCursor({
     chartWidth,
@@ -96,7 +91,6 @@ export function useMorphingChartController({
   const selectedRef = useRef(selected);
   const pendingRangeAnimationRef = useRef<RangeType | null>(null);
   selectedRef.current = selected;
-  const numberMode: MorphNumberMode = isScrubbing ? "ticker" : "slots";
 
   // handle source updates and range changes that did not start from a tap
   useLayoutEffect(() => {
@@ -161,46 +155,27 @@ export function useMorphingChartController({
     ],
   );
 
-  const displayValue = getCursorDisplayValue(
-    selected,
-    meta.totalValue,
-    cursor,
-    graphWidth,
-  );
-  const slotStartValue = releasedCursor
-    ? getCursorDisplayValue(selected, meta.totalValue, releasedCursor, graphWidth)
-    : null;
-  // prepare ticker values while scrubbing reads the shared index
-  const tickerValues = useMemo(
-    () => {
-      // skip ticker formatting while slots show the settled value
-      if (!isScrubbing) return EMPTY_TICKER_VALUES;
-
-      return getCachedCursorDisplayValues(
-        selected,
-        meta.totalValue,
-        points,
-        graphWidth,
-      );
-    },
-    [graphWidth, isScrubbing, meta.totalValue, points, selected],
+  const displayValue = getCursorDisplayValue(meta, cursor);
+  // prepare every price before the readout follows the shared index
+  const scrubValues = useMemo(
+    () =>
+      isScrubbing
+        ? points.map((point) => getCursorDisplayValue(meta, point))
+        : null,
+    [isScrubbing, meta, points],
   );
   const cursorLabels = useMemo(
-    () => {
-      // skip cursor label formatting while the cursor is hidden
-      if (!isScrubbing && cursorIndex === null) return EMPTY_CURSOR_LABELS;
-
-      return points.map((_point, index) =>
+    () =>
+      points.map((_point, index) =>
         getCursorLabel(selected, index, points.length),
-      );
-    },
-    [cursorIndex, isScrubbing, points, selected],
+      ),
+    [points, selected],
   );
+
   return {
     animatedFillPath,
     animatedGraphWidth,
     animatedLinePath,
-    cursorIndex,
     cursorIndexShared,
     cursorScale,
     cursorX,
@@ -209,17 +184,16 @@ export function useMorphingChartController({
     displayValue,
     fadeProgress,
     graphWidth,
+    hasEndpoint,
     handleRangePress,
     meta,
-    numberMode,
     panGesture,
     points,
     rangeSelectionProgress,
     rangeTransitionFrom,
     rangeTransitionTo,
     selected,
-    slotStartValue,
-    tickerValues,
+    scrubValues,
   };
 }
 

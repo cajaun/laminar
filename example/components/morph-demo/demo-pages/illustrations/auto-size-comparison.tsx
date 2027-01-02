@@ -10,7 +10,7 @@ export function AutoSizeComparison({ value }: { readonly value: string }) {
   const comparisonTextStyle = React.useMemo(
     () => ({
       color: theme.primary,
-      fontFamily: "Sf-semibold" as const,
+      fontWeight: "600" as const,
       fontSize: 18,
       textAlign: "center" as const,
     }),
@@ -25,7 +25,7 @@ export function AutoSizeComparison({ value }: { readonly value: string }) {
             style={{
               marginBottom: 6,
               color: theme.secondary,
-              fontFamily: "Sf-semibold",
+              fontWeight: "600",
               fontSize: 11,
               letterSpacing: 0.5,
               textTransform: "uppercase",
@@ -50,7 +50,7 @@ export function AutoSizeComparison({ value }: { readonly value: string }) {
               numberOfLines={1}
               style={{
                 color: theme.secondary,
-                fontFamily: "Sf-semibold",
+                fontWeight: "600",
                 fontSize: 18,
                 textAlign: "center",
               }}
@@ -74,7 +74,7 @@ export function AutoSizeComparison({ value }: { readonly value: string }) {
             style={{
               marginBottom: 6,
               color: theme.accent,
-              fontFamily: "Sf-semibold",
+              fontWeight: "600",
               fontSize: 11,
               letterSpacing: 0.5,
               textTransform: "uppercase",

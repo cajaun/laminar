@@ -186,6 +186,12 @@ formatted values that grow from the right: the leading digit rolls through a
 full reel, following digits and separators move by one slot, and the row shifts
 left and scales down to fit its container.
 
+Set `slotMode="direct"` for live values such as prices. Each digit moves
+straight to its new value instead of turning the wheel with the whole number,
+and higher digits enter from above.
+The digits stay in place when `animatedText` takes over, so a chart readout can
+roll on press and follow the finger with one component.
+
 Set `slotMode="input"` for formatted values updated by input edits. It
 matches decimal separators as pivots, rematches grouping separators when the
 integer gains or loses digits, and uses the supplied locale to recognize
@@ -193,7 +199,8 @@ separators such as French narrow spaces. Without a locale, a unique final
 comma or period is treated as the decimal; pass a locale for ambiguous values
 such as `1,234`.
 Pass `caretIndex` as the UTF-16 offset in the rendered string when edits can
-happen away from the end.
+happen away from the end. A digit that replaces another one moves by one slot,
+so `0` goes straight to `5`.
 
 ```tsx
 <Laminar
@@ -274,7 +281,7 @@ icon replacement transition:
 | --- | --- | --- | --- |
 | `text` | `string \| number` | required | Value Laminar renders |
 | `variant` | `"text" \| "number" \| "slots"` | `"text"` | Reconciliation and animation mode |
-| `slotMode` | `"standard" \| "reelStep" \| "input"` | `"standard"` | Slot layout and matching; `reelStep` uses a full reel for the leading digit, while `input` matches edited formatted input by glyph role |
+| `slotMode` | `"standard" \| "direct" \| "reelStep" \| "input"` | `"standard"` | Slot layout and matching; `direct` moves each digit straight to its value, `reelStep` uses a full reel for the leading digit, while `input` matches edited formatted input by glyph role |
 | `locale` | `string` | `undefined` | Identifies decimal and grouping separators in `slotMode="input"`; pass it when punctuation could be ambiguous |
 | `caretIndex` | `number` | `undefined` | UTF-16 caret offset in the rendered string for edits in `slotMode="input"` |
 | `numberMode` | `"morph" \| "ticker" \| "slots"` | `"morph"` | Renderer used by `variant="number"`; `ticker` uses crisp in-place digit flow, and `slots` uses slot reels |

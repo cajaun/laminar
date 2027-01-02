@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, type ReactNode } from "react";
 import { View, type StyleProp, type TextStyle } from "react-native";
 import type { LaminarAlign } from "../types";
+import { useCommitted } from "../hooks/use-committed";
 import { SlotsRun, type SlotsRunProps } from "./slots-run";
 import { TickerRun, type TickerRunProps } from "./ticker-run";
 
@@ -36,7 +37,7 @@ export type NumericRunContent = {
 type NumericRunSwitchProps = {
   readonly mode: "slots" | "ticker";
   readonly content: NumericRunContent;
-  readonly slots: Omit<SlotsRunProps, keyof NumericRunContent>;
+  readonly slots: Omit<SlotsRunProps, keyof NumericRunContent | "handoff">;
   readonly ticker: Omit<TickerRunProps, keyof NumericRunContent>;
   readonly fillWidth: boolean;
   // keep hidden slot reels mounted with this value during ticker mode
@@ -54,6 +55,16 @@ export const NumericRunSwitch = ({
 }: NumericRunSwitchProps) => {
   const isSlots = mode === "slots";
   const { fromValue } = slots;
+  // count each return to slots so mounted reels restart from the ticker value
+  const { handoff } = useCommitted<{
+    readonly isSlots: boolean;
+    readonly handoff: number;
+  }>((committed) => {
+    if (committed === undefined) return { isSlots, handoff: 0 };
+    if (committed.isSlots === isSlots) return committed;
+
+    return { isSlots, handoff: committed.handoff + (isSlots ? 1 : 0) };
+  });
   const lastSlotsFromValue = useRef(fromValue);
   useLayoutEffect(() => {
     if (isSlots) {
@@ -72,6 +83,7 @@ export const NumericRunSwitch = ({
             {...slots}
             value={isSlots ? content.value : (preloadValue ?? content.value)}
             fromValue={isSlots ? fromValue : lastSlotsFromValue.current}
+            handoff={handoff}
           />
         </View>
       ) : null}

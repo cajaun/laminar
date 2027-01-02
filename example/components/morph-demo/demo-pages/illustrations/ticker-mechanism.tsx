@@ -46,7 +46,7 @@ export function TickerMechanism({ current }: { readonly current: string }) {
               style={{
                 height: 12,
                 color: isDecimal ? theme.accent : theme.secondary,
-                fontFamily: "Sf-semibold",
+                fontWeight: "600",
                 fontSize: 10,
                 lineHeight: 12,
               }}

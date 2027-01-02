@@ -1,13 +1,18 @@
 import React from "react";
-import { Circle, Line } from "@shopify/react-native-skia";
+import { Circle, Line, Shadow } from "@shopify/react-native-skia";
 import {
   type SharedValue,
   useDerivedValue,
 } from "react-native-reanimated";
-import { CHART_HEIGHT, CROSSHAIR_RADIUS } from "@/components/morphing-chart/core/model/geometry";
+import {
+  CHART_HEIGHT,
+  CROSSHAIR_RADIUS,
+  CURSOR_LABEL_HEIGHT,
+} from "@/components/morphing-chart/core/model/geometry";
 import { useMorphingChartTheme } from "@/components/morphing-chart/ui/morphing-chart-theme";
 
-const CURSOR_GUIDE_START_Y = 32;
+const CURSOR_RING_WIDTH = 2.5;
+
 type CursorProps = {
   cursorX: SharedValue<number>;
   cursorY: SharedValue<number>;
@@ -23,23 +28,16 @@ export function Cursor({ cursorX, cursorY, scale, fadeProgress }: CursorProps) {
   }));
   const guideStart = useDerivedValue(() => ({
     x: cursorX.value,
-    y: CURSOR_GUIDE_START_Y,
+    y: CURSOR_LABEL_HEIGHT,
   }));
   const guideEnd = useDerivedValue(() => ({
     x: cursorX.value,
     y: CHART_HEIGHT,
   }));
-  const outerRadius = useDerivedValue(
-    () => (CROSSHAIR_RADIUS + 2) * scale.value,
+  const ringRadius = useDerivedValue(
+    () => (CROSSHAIR_RADIUS + CURSOR_RING_WIDTH) * scale.value,
   );
-  const innerRadius = useDerivedValue(
-    () => CROSSHAIR_RADIUS * scale.value,
-  );
-  const outerBorderWidth = useDerivedValue(() => 0.75 * scale.value);
-  const innerBorderWidth = useDerivedValue(() => 2 * scale.value);
-  const outerBorderOpacity = useDerivedValue(
-    () => 0.26 * fadeProgress.value,
-  );
+  const dotRadius = useDerivedValue(() => CROSSHAIR_RADIUS * scale.value);
 
   return (
     <>
@@ -47,26 +45,20 @@ export function Cursor({ cursorX, cursorY, scale, fadeProgress }: CursorProps) {
         p1={guideStart}
         p2={guideEnd}
         color={theme.cursorGuide}
-        strokeWidth={1.25}
+        strokeWidth={2}
         opacity={fadeProgress}
       />
-      <Circle c={center} r={outerRadius} color={theme.cursorOuter} opacity={fadeProgress} />
       <Circle
         c={center}
-        r={outerRadius}
-        color={theme.cursorBorder}
-        opacity={outerBorderOpacity}
-        style="stroke"
-        strokeWidth={outerBorderWidth}
-      />
-      <Circle c={center} r={innerRadius} color={theme.cursorInner} opacity={fadeProgress} />
+        r={ringRadius}
+        color={theme.cursorOuter}
+      >
+        <Shadow dx={0} dy={0.5} blur={3} color={theme.cursorShadow} />
+      </Circle>
       <Circle
         c={center}
-        r={innerRadius}
-        color={theme.cursorBorder}
-        opacity={fadeProgress}
-        style="stroke"
-        strokeWidth={innerBorderWidth}
+        r={dotRadius}
+        color={theme.cursorInner}
       />
     </>
   );

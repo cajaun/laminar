@@ -41,7 +41,7 @@ function StateContent({
         numberOfLines={1}
         style={{
           color,
-          fontFamily: "Sf-semibold",
+          fontWeight: "600",
           fontSize: 20,
         }}
       >
@@ -71,7 +71,7 @@ export function MultiIconMechanism({ current }: MultiIconMechanismProps) {
   const iconReplacementTextStyle = React.useMemo(
     () => ({
       color: theme.primary,
-      fontFamily: "Sf-semibold" as const,
+      fontWeight: "600" as const,
       fontSize: 20,
     }),
     [theme.primary],
@@ -85,7 +85,7 @@ export function MultiIconMechanism({ current }: MultiIconMechanismProps) {
             style={{
               marginBottom: 7,
               color: theme.secondary,
-              fontFamily: "Sf-semibold",
+              fontWeight: "600",
               fontSize: 11,
               letterSpacing: 0.4,
               textTransform: "uppercase",
@@ -119,7 +119,7 @@ export function MultiIconMechanism({ current }: MultiIconMechanismProps) {
             style={{
               marginBottom: 7,
               color: teachingBlue,
-              fontFamily: "Sf-semibold",
+              fontWeight: "600",
               fontSize: 11,
               letterSpacing: 0.4,
               textTransform: "uppercase",

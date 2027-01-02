@@ -16,7 +16,6 @@ export default function AnimatedText({
   const textStyle: TextStyle = {
     fontSize,
     fontWeight,
-    fontFamily: fontWeight === "normal" ? "Sf-regular" : "Sf-bold",
   };
   const displayText = `${prefix}${value.toLocaleString("en-US", {
     minimumFractionDigits: fractionDigits,

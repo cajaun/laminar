@@ -83,12 +83,19 @@ behavior. Set `slotMode="reelStep"` for a full reel roll on the leading digit
 and one-slot motion for following digits and separators. Growing values shift
 left and scale down to fit their container.
 
+Set `slotMode="direct"` for live values such as prices. Each digit moves
+straight to its new value instead of turning the wheel with the whole number,
+and higher digits enter from above.
+The digits stay in place when `animatedText` takes over, so a chart readout can
+roll on press and follow the finger with one component.
+
 Set `slotMode="input"` for formatted values updated by input edits. It treats
 the decimal as a pivot, rematches grouping separators when the integer gains or
 loses digits, and recognizes locale-specific separators. Without a locale, a
 unique final comma or period is treated as the decimal; pass one for ambiguous
 values such as `1,234`. Pass `caretIndex` as the UTF-16 offset in the rendered
-string when edits can happen away from the end.
+string when edits can happen away from the end. A digit that replaces another
+one moves by one slot, so `0` goes straight to `5`.
 
 ```tsx
 import React, { useState } from "react";
@@ -316,7 +323,7 @@ type LaminarProps = MorphingTextProps;
 | ------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `text`              | Required                                    | The value to display. Numbers are converted to strings internally.                 |
 | `variant`           | `"text"`                                    | `"text"` uses LCS glyph reconciliation. `"number"` uses right-aligned digit lanes. `"slots"` rolls digits through slot columns using the same lanes. |
-| `slotMode`          | `"standard"`                                | With `variant="slots"` or `numberMode="slots"`, `"reelStep"` keeps the full-reel/step motion, while `"input"` matches edited formatted input by glyph role. |
+| `slotMode`          | `"standard"`                                | With `variant="slots"` or `numberMode="slots"`, `"direct"` moves each digit straight to its value, `"reelStep"` keeps the full-reel/step motion, while `"input"` matches edited formatted input by glyph role. |
 | `locale`            | Undefined                                   | Identifies decimal and grouping separators in `slotMode="input"`; pass it when punctuation could be ambiguous. |
 | `caretIndex`        | Undefined                                   | UTF-16 caret offset in the rendered string for edits in `slotMode="input"`. |
 | `numberMode`        | `"morph"`                                   | With `variant="number"`, selects digit morphing, the in-place `"ticker"`, or slot reels with `"slots"`. |

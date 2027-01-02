@@ -37,12 +37,14 @@ export const ValueProbe = ({
 );
 
 type GlyphProbeProps = ProbeTextProps & {
+  readonly allowFontScaling?: boolean;
   readonly glyphs: readonly string[];
   readonly onGlyphWidth: (glyph: string, width: number) => void;
 };
 
 // measure each unknown glyph once
 export const GlyphProbe = ({
+  allowFontScaling,
   glyphs,
   onGlyphWidth,
   textStyle,
@@ -52,6 +54,7 @@ export const GlyphProbe = ({
     {glyphs.map((glyph) => (
       <Text
         key={glyph}
+        allowFontScaling={allowFontScaling}
         onLayout={(event) =>
           onGlyphWidth(glyph, event.nativeEvent.layout.width)
         }

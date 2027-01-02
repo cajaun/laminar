@@ -17,7 +17,7 @@ export const MORPHING_ASSET_CONFIG: Record<MorphingAsset, {
     fillTopColor: "#000000",
     fillBottomColor: "#000000",
     priceFractionDigits: 2,
-    balance: "0.3687",
-    value: "$891.43",
+    balance: "0.01017",
+    value: "$15.49",
   },
 };

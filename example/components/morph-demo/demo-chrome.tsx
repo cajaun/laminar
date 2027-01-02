@@ -98,7 +98,7 @@ export const DemoFooter = React.memo(function DemoFooter({
             className="text-2xl"
             style={{
               color: theme.buttonSurfaceForeground,
-              fontFamily: "Sf-bold",
+              fontWeight: "700",
             }}
           >
             Reverse
@@ -122,7 +122,7 @@ export const DemoFooter = React.memo(function DemoFooter({
             className="text-2xl"
             style={{
               color: theme.actionForeground,
-              fontFamily: "Sf-bold",
+              fontWeight: "700",
             }}
           >
             Morph

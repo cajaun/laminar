@@ -3,15 +3,15 @@ export const fontSizes = [32, 40, 48] as const;
 export const fontWeights = [
   {
     label: "Regular",
-    fontFamily: "Sf-regular",
+    fontWeight: "400",
   },
   {
     label: "Semibold",
-    fontFamily: "Sf-semibold",
+    fontWeight: "600",
   },
   {
     label: "Bold",
-    fontFamily: "Sf-bold",
+    fontWeight: "700",
   },
 ] as const;
 
@@ -92,20 +92,25 @@ export const numberTickerValues = [
   "$97,288.96",
 ] as const;
 
-export const ESTIMATE_YEARS = 27;
-const ANNUAL_RATE = 0.06;
+export const ESTIMATE_YEARS = 10;
+export const ANNUAL_RATE = 0.06;
+export const PROJECTION_YEARS = 30;
 
 // widen each step as the deposit grows so small amounts stay easy to pick
 const sliderDeposits = [
-  1, 5, 10, 20, 50, 100, 200, 500, 1_000, 2_000, 4_000, 6_000, 8_000,
+  1, 5, 10, 20, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1_000, 2_000, 4_000,
+  6_000, 8_000,
   ...Array.from({ length: 46 }, (_, step) => 10_000 + step * 2_000),
 ];
+export const INITIAL_DEPOSIT_INDEX = sliderDeposits.indexOf(1_000);
 
 // drop the cents once an amount reaches the given limit
 const formatDollars = (amount: number, wholeFrom: number) => {
   const fractionDigits = amount >= wholeFrom ? 0 : 2;
+  const unit = 10 ** fractionDigits;
 
-  return `$${amount.toLocaleString("en-US", {
+  // round down so an estimate never shows a cent that has not been earned
+  return `$${(Math.floor(amount * unit) / unit).toLocaleString("en-US", {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   })}`;

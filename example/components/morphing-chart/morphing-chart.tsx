@@ -8,6 +8,7 @@ import { useMorphingChartController } from "@/components/morphing-chart/core/hoo
 import type { MorphingAsset } from "@/components/morphing-chart/ui/assets/asset-config";
 import { MORPHING_ASSET_CONFIG } from "@/components/morphing-chart/ui/assets/asset-config";
 import { AssetHeader } from "@/components/morphing-chart/ui/sections/asset-header";
+import { DescriptionSection } from "@/components/morphing-chart/ui/sections/description-section";
 import { LinksSection } from "@/components/morphing-chart/ui/sections/links-section";
 import { OwnedByCard } from "@/components/morphing-chart/ui/sections/owned-by-card";
 import { PortfolioSummary } from "@/components/morphing-chart/ui/sections/portfolio-summary";
@@ -43,7 +44,7 @@ function scheduleIdle(callback: () => void): () => void {
 // build the chart page from its controller and detail sections
 export function MorphingChart({
   asset = "ethereum",
-  initialRange = "1H",
+  initialRange = "1D",
   showFill = false,
   source = "Revenue",
 }: MorphingChartProps = {}) {
@@ -68,7 +69,7 @@ export function MorphingChart({
       contentContainerStyle={{
         alignItems: "center",
         backgroundColor: theme.background,
-        paddingTop: top + 8,
+        paddingTop: top + 6,
         paddingBottom: Math.max(24, bottom + 24),
       }}
     >
@@ -90,6 +91,7 @@ export function MorphingChart({
       {detailsReady ? (
         <OwnedByCard asset={asset} width={contentWidth} />
       ) : null}
+      {detailsReady ? <DescriptionSection width={contentWidth} /> : null}
       {detailsReady ? <LinksSection width={contentWidth} /> : null}
       {detailsReady ? <StatsSection width={contentWidth} /> : null}
     </ScrollView>
@@ -129,15 +131,14 @@ const MorphingChartInteractive = React.memo(function MorphingChartInteractive({
     displayValue,
     fadeProgress,
     handleRangePress,
+    hasEndpoint,
     meta,
-    numberMode,
     panGesture,
     rangeSelectionProgress,
     rangeTransitionFrom,
     rangeTransitionTo,
     selected,
-    slotStartValue,
-    tickerValues,
+    scrubValues,
   } = useMorphingChartController({
     chartWidth,
     initialRange,
@@ -152,10 +153,8 @@ const MorphingChartInteractive = React.memo(function MorphingChartInteractive({
         displayValue={displayValue}
         meta={meta}
         asset={asset}
-        numberMode={numberMode}
         priceFractionDigits={priceFractionDigits}
-        slotStartValue={slotStartValue}
-        tickerValues={tickerValues}
+        scrubValues={scrubValues}
         width={contentWidth}
       />
       <ChartArea
@@ -173,6 +172,7 @@ const MorphingChartInteractive = React.memo(function MorphingChartInteractive({
         fillBottomColor={theme.chartLine}
         fillTopColor={theme.chartLine}
         futureLineColor={theme.chartFutureLine}
+        hasEndpoint={hasEndpoint}
         lineColor={theme.chartLine}
         onRangeSelect={handleRangePress}
         panGesture={panGesture}

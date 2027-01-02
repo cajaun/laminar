@@ -26,7 +26,7 @@ const ReelStepPreview = React.memo(function ReelStepPreview({
   const textStyle = React.useMemo<TextStyle>(
     () => ({
       color: theme.primary,
-      fontFamily: "Sf-semibold",
+      fontWeight: "600",
       fontSize: 72,
       fontVariant: ["tabular-nums"],
       textAlign: "center" as const,

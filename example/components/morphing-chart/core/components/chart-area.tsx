@@ -3,20 +3,15 @@ import {
   GestureDetector,
   type ComposedGesture,
 } from "react-native-gesture-handler";
-import Animated, {
-  type SharedValue,
-  createAnimatedComponent,
-  useAnimatedProps,
-  useAnimatedStyle,
-  useSharedValue,
-} from "react-native-reanimated";
-import { TextInput, View } from "react-native";
+import type { SharedValue } from "react-native-reanimated";
+import { View } from "react-native";
 import type { RangeType } from "@/components/morphing-chart/data/chart-data";
 import { CHART_HEIGHT } from "@/components/morphing-chart/core/model/geometry";
 import {
   ChartCanvas,
   type ChartCanvasProps,
 } from "@/components/morphing-chart/core/components/chart-canvas";
+import { CursorLabel } from "@/components/morphing-chart/core/components/cursor-label";
 import { Pills } from "@/components/morphing-chart/core/components/pills";
 import { useMorphingChartTheme } from "@/components/morphing-chart/ui/morphing-chart-theme";
 
@@ -30,6 +25,7 @@ type ChartAreaProps = Pick<
   | "fillBottomColor"
   | "fillTopColor"
   | "futureLineColor"
+  | "hasEndpoint"
   | "lineColor"
   | "animatedFillPath"
   | "animatedLinePath"
@@ -63,6 +59,7 @@ export const ChartArea = React.memo(function ChartArea({
   fillBottomColor,
   fillTopColor,
   futureLineColor,
+  hasEndpoint,
   lineColor,
   onRangeSelect,
   panGesture,
@@ -90,6 +87,7 @@ export const ChartArea = React.memo(function ChartArea({
         fillBottomColor={fillBottomColor}
         fillTopColor={fillTopColor}
         futureLineColor={futureLineColor}
+        hasEndpoint={hasEndpoint}
         lineColor={lineColor}
         panGesture={panGesture}
         showFill={showFill}
@@ -105,7 +103,7 @@ export const ChartArea = React.memo(function ChartArea({
       />
 
       <View
-        className="mt-8 h-px"
+        className="mt-[31px] h-px"
         style={{ width: contentWidth, backgroundColor: theme.chartDivider }}
       />
     </>
@@ -129,6 +127,7 @@ type ChartSurfaceProps = Pick<
   | "fillBottomColor"
   | "fillTopColor"
   | "futureLineColor"
+  | "hasEndpoint"
   | "lineColor"
   | "panGesture"
   | "showFill"
@@ -148,13 +147,14 @@ const ChartSurface = React.memo(function ChartSurface({
   fillBottomColor,
   fillTopColor,
   futureLineColor,
+  hasEndpoint,
   lineColor,
   panGesture,
   showFill,
 }: ChartSurfaceProps) {
   return (
     <View
-      className="mt-4 overflow-visible"
+      className="mt-[33px] overflow-visible"
       style={{ width: chartWidth, height: CHART_HEIGHT }}
     >
       <GestureDetector gesture={panGesture}>
@@ -172,13 +172,14 @@ const ChartSurface = React.memo(function ChartSurface({
             fillBottomColor={fillBottomColor}
             fillTopColor={fillTopColor}
             futureLineColor={futureLineColor}
+            hasEndpoint={hasEndpoint}
             lineColor={lineColor}
             animatedFillPath={animatedFillPath}
             animatedLinePath={animatedLinePath}
             showFill={showFill}
           />
           <CursorLabel
-            animatedGraphWidth={animatedGraphWidth}
+            chartWidth={chartWidth}
             cursorIndexShared={cursorIndexShared}
             cursorLabels={cursorLabels}
             cursorX={cursorX}
@@ -210,9 +211,9 @@ const RangeSelector = React.memo(function RangeSelector({
   selected,
 }: RangeSelectorProps) {
   return (
-    <View className="mt-4">
+    <View className="mt-[8px]">
       <Pills
-        width={Math.min(272, contentWidth)}
+        width={Math.min(278, contentWidth)}
         selected={selected}
         transitionFrom={rangeTransitionFrom}
         transitionTo={rangeTransitionTo}
@@ -224,91 +225,3 @@ const RangeSelector = React.memo(function RangeSelector({
 });
 
 RangeSelector.displayName = "RangeSelector";
-
-type CursorLabelProps = {
-  animatedGraphWidth: SharedValue<number>;
-  cursorIndexShared: SharedValue<number>;
-  cursorLabels: readonly string[];
-  cursorX: SharedValue<number>;
-  fadeProgress: SharedValue<number>;
-};
-
-const AnimatedTextInput = createAnimatedComponent(TextInput);
-
-// keep cursor text updates inside the chart area
-const CursorLabel = React.memo(function CursorLabel({
-  animatedGraphWidth,
-  cursorIndexShared,
-  cursorLabels,
-  cursorX,
-  fadeProgress,
-}: CursorLabelProps) {
-  const theme = useMorphingChartTheme();
-  const cursorPillWidth = useSharedValue(60);
-  const animatedProps = useAnimatedProps<{ text: string }>(
-    () => {
-      "worklet";
-
-      const lastIndex = Math.max(0, cursorLabels.length - 1);
-      const index = Math.max(
-        0,
-        Math.min(lastIndex, Math.round(cursorIndexShared.value)),
-      );
-
-      return { text: cursorLabels[index] ?? "" };
-    },
-    [cursorLabels],
-  );
-
-  const handleCursorPillLayout = React.useCallback(
-    (event: { nativeEvent: { layout: { width: number } } }) => {
-      cursorPillWidth.value = Math.max(1, event.nativeEvent.layout.width);
-    },
-    [cursorPillWidth],
-  );
-  const animatedCursorPillStyle = useAnimatedStyle(
-    () => ({
-      opacity: fadeProgress.value,
-      left: Math.max(
-        0,
-        Math.min(
-          Math.max(0, animatedGraphWidth.value - cursorPillWidth.value),
-          cursorX.value - cursorPillWidth.value / 2,
-        ),
-      ),
-    }),
-    [animatedGraphWidth],
-  );
-  return (
-    <Animated.View
-      pointerEvents="none"
-      className="absolute top-1.5"
-      onLayout={handleCursorPillLayout}
-      style={animatedCursorPillStyle}
-    >
-      <AnimatedTextInput
-        accessibilityElementsHidden
-        caretHidden
-        defaultValue={cursorLabels[0] ?? ""}
-        editable={false}
-        pointerEvents="none"
-        style={{
-          minHeight: 26,
-          paddingHorizontal: 8,
-          paddingVertical: 4,
-          borderRadius: 999,
-          backgroundColor: theme.cursorSurface,
-          color: theme.secondary,
-          fontFamily: "Sf-medium",
-          fontSize: 14,
-          lineHeight: 17,
-        }}
-        animatedProps={
-          animatedProps as unknown as React.ComponentProps<
-            typeof AnimatedTextInput
-          >["animatedProps"]
-        }
-      />
-    </Animated.View>
-  );
-});

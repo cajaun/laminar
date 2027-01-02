@@ -11,9 +11,10 @@ export type FluxTheme = {
   readonly favorite: string;
   readonly icon: string;
   readonly selectedRange: string;
+  readonly selectedLabel: string;
   readonly cursorSurface: string;
   readonly cursorGuide: string;
-  readonly cursorBorder: string;
+  readonly cursorShadow: string;
   readonly cursorOuter: string;
   readonly cursorInner: string;
   readonly chartLine: string;
@@ -24,22 +25,23 @@ export type FluxTheme = {
 const lightTheme: FluxTheme = {
   isDark: false,
   background: "#FFFFFF",
-  section: "#F6F7F9",
-  primary: "#111318",
+  section: "#F7F8FA",
+  primary: "#1E1E1E",
   secondary: "#999999",
-  divider: "#F0F0F0",
+  divider: "#F3F3F3",
   headerHandle: "#E4E7EB",
-  favorite: "#E1E4E8",
-  icon: "#A3A3A3",
+  favorite: "#E2E5E9",
+  icon: "#ABABAB",
   selectedRange: "#D9D9D9",
-  cursorSurface: "#F6F7F7",
-  cursorGuide: "#F6F7F7",
-  cursorBorder: "#F6F7F7",
+  selectedLabel: "#000000",
+  cursorSurface: "#F7F8FA",
+  cursorGuide: "#F7F8FA",
+  cursorShadow: "rgba(0, 0, 0, 0.14)",
   cursorOuter: "#FFFFFF",
   cursorInner: "#000000",
   chartLine: "#000000",
   chartFutureLine: "#F5F5F5",
-  chartDivider: "#F1F1F1",
+  chartDivider: "#F3F3F3",
 };
 
 const darkTheme: FluxTheme = {
@@ -53,9 +55,10 @@ const darkTheme: FluxTheme = {
   favorite: "#4A4A4C",
   icon: "#98989D",
   selectedRange: "#191919",
+  selectedLabel: "#F5F5F5",
   cursorSurface: "#191919",
   cursorGuide: "#3A3A3C",
-  cursorBorder: "#3A3A3C",
+  cursorShadow: "rgba(0, 0, 0, 0.6)",
   cursorOuter: "#191919",
   cursorInner: "#F5F5F5",
   chartLine: "#F5F5F5",

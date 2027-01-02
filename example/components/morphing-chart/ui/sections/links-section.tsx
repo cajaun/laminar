@@ -1,5 +1,6 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { ChartText } from "@/components/morphing-chart/ui/primitives/chart-text";
 import { SFIcon } from "@/components/morphing-chart/ui/primitives/sf-icon";
 import { useMorphingChartTheme } from "@/components/morphing-chart/ui/morphing-chart-theme";
 
@@ -19,16 +20,16 @@ function LinkPill({ children, icon, width }: LinkPillProps) {
   return (
     <Pressable
       accessibilityRole="link"
-      className="h-10 flex-row items-center justify-center gap-2 rounded-full"
+      className="h-[40px] flex-row items-center justify-center gap-[8px] rounded-full"
       style={{ width, backgroundColor: theme.section }}
     >
       {icon}
-      <Text
-        className="font-sf-medium text-[18px] leading-5"
+      <ChartText
+        className="font-runde-medium text-[17px] leading-[20px]"
         style={{ color: theme.primary }}
       >
         {children}
-      </Text>
+      </ChartText>
     </Pressable>
   );
 }
@@ -37,8 +38,8 @@ function LinksSectionComponent({ width }: LinksSectionProps) {
   const theme = useMorphingChartTheme();
 
   return (
-    <View className="mt-8" style={{ width }}>
-      <View className="flex-row items-center gap-3">
+    <View className="mt-[32px]" style={{ width }}>
+      <View className="flex-row items-center gap-[12px]">
         <SFIcon
           name="link"
           size={20}
@@ -47,15 +48,15 @@ function LinksSectionComponent({ width }: LinksSectionProps) {
           fallback="↗"
           fallbackSize={20}
         />
-        <Text
-          className="font-sf-semibold text-[20px] leading-6"
+        <ChartText
+          className="font-runde-semibold text-[19px] leading-[24px]"
           style={{ color: theme.primary }}
         >
           Links
-        </Text>
+        </ChartText>
       </View>
 
-      <View className="mt-6 flex-row flex-wrap gap-3">
+      <View className="mt-[24px] flex-row flex-wrap gap-[12px]">
         <LinkPill
           width={116}
           icon={
@@ -74,13 +75,13 @@ function LinksSectionComponent({ width }: LinksSectionProps) {
         <LinkPill
           width={130}
           icon={
-            <Text
+            <ChartText
               aria-hidden
-              className="font-sf-medium text-[22px] leading-5"
+              className="font-runde-medium text-[20.5px] leading-[20px]"
               style={{ color: theme.secondary }}
             >
               𝕏
-            </Text>
+            </ChartText>
           }
         >
           X (Twitter)

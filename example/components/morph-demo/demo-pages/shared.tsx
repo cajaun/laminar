@@ -19,7 +19,7 @@ import type { DemoTheme } from "../demo-theme";
 export function showcaseTextStyle(theme: DemoTheme): TextStyle {
   return {
     color: theme.primary,
-    fontFamily: "Sf-semibold",
+    fontWeight: "600",
     textAlign: "center",
   };
 }
@@ -212,7 +212,7 @@ export const TeachingLabel = React.memo(function TeachingLabel({
       style={{
         marginTop: 16,
         color: theme.accent,
-        fontFamily: "Sf-semibold",
+        fontWeight: "600",
         fontSize: 17,
         textAlign: "center",
       }}

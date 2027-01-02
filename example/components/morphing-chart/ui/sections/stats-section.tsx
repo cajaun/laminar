@@ -1,5 +1,6 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { ChartText } from "@/components/morphing-chart/ui/primitives/chart-text";
 import { REFERENCE_GRAY } from "@/components/morphing-chart/core/model/chart-config";
 import { SFIcon } from "@/components/morphing-chart/ui/primitives/sf-icon";
 import { useMorphingChartTheme } from "@/components/morphing-chart/ui/morphing-chart-theme";
@@ -19,26 +20,26 @@ type StatRowProps = {
 function StatRow({ icon, label, value, highlighted = false, theme }: StatRowProps) {
   return (
     <View
-      className={`h-12 flex-row items-center justify-between px-3 ${
-        highlighted ? "rounded-2xl" : ""
+      className={`h-[48px] flex-row items-center justify-between px-[12px] ${
+        highlighted ? "rounded-[16px]" : ""
       }`}
       style={highlighted ? { backgroundColor: theme.section } : undefined}
     >
-      <View className="flex-row items-center gap-3">
+      <View className="flex-row items-center gap-[12px]">
         <SFIcon {...icon} />
-        <Text
-          className="font-sf-medium text-[18px] leading-6"
+        <ChartText
+          className="font-runde-medium text-[17px] leading-[24px]"
           style={{ color: theme.secondary }}
         >
           {label}
-        </Text>
+        </ChartText>
       </View>
-      <Text
-        className="font-sf-medium text-[18px] leading-6"
+      <ChartText
+        className="font-runde-medium text-[17px] leading-[24px]"
         style={{ color: theme.primary }}
       >
         {value}
-      </Text>
+      </ChartText>
     </View>
   );
 }
@@ -47,51 +48,51 @@ function StatsSectionComponent({ width }: StatsSectionProps) {
   const theme = useMorphingChartTheme();
 
   return (
-    <View className="mt-10" style={{ width }}>
-      <View className="flex-row items-center gap-4">
+    <View className="mt-[40px]" style={{ width }}>
+      <View className="flex-row items-center gap-[16px]">
         <View className="h-px flex-1" style={{ backgroundColor: theme.divider }} />
-        <Text
-          className="font-sf-semibold text-[16px] leading-5"
+        <ChartText
+          className="font-runde-semibold text-[15px] leading-[20px]"
           style={{ color: theme.secondary }}
         >
           STATS
-        </Text>
+        </ChartText>
         <View className="h-px flex-1" style={{ backgroundColor: theme.divider }} />
       </View>
 
-      <View className="mt-7 flex-row items-center">
-        <View className="flex-1 items-center gap-1">
-          <Text
-            className="font-sf-medium text-[20px] leading-6"
+      <View className="mt-[28px] flex-row items-center">
+        <View className="flex-1 items-center gap-[4px]">
+          <ChartText
+            className="font-runde-medium text-[19px] leading-[24px]"
             style={{ color: theme.secondary }}
           >
             Rank
-          </Text>
-          <Text
-            className="font-sf-semibold text-[24px] leading-7"
+          </ChartText>
+          <ChartText
+            className="font-runde-semibold text-[22.5px] leading-[28px]"
             style={{ color: theme.primary }}
           >
             #76
-          </Text>
+          </ChartText>
         </View>
-        <View className="h-12 w-px" style={{ backgroundColor: theme.divider }} />
-        <View className="flex-1 items-center gap-1">
-          <Text
-            className="font-sf-medium text-[20px] leading-6"
+        <View className="h-[48px] w-px" style={{ backgroundColor: theme.divider }} />
+        <View className="flex-1 items-center gap-[4px]">
+          <ChartText
+            className="font-runde-medium text-[19px] leading-[24px]"
             style={{ color: theme.secondary }}
           >
             Market Cap
-          </Text>
-          <Text
-            className="font-sf-semibold text-[24px] leading-7"
+          </ChartText>
+          <ChartText
+            className="font-runde-semibold text-[22.5px] leading-[28px]"
             style={{ color: theme.primary }}
           >
             $994.4m
-          </Text>
+          </ChartText>
         </View>
       </View>
 
-      <View className="mt-8 gap-1">
+      <View className="mt-[32px] gap-[4px]">
         <StatRow
           icon={{
             name: "chart.line.uptrend.xyaxis",

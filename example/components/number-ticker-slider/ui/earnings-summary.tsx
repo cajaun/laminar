@@ -1,5 +1,6 @@
 import React from "react";
 import { Text, View } from "react-native";
+import { SymbolView } from "expo-symbols";
 import { ESTIMATE_YEARS } from "@/components/morph-demo/demo-data";
 import type { NumberTickerStore } from "../core/types";
 import { NumberTickerReadout } from "./number-ticker-readout";
@@ -19,59 +20,35 @@ export const EarningsSummary = React.memo(function EarningsSummary({
 }: EarningsSummaryProps) {
   return (
     <View style={{ alignItems: "center" }}>
-      <View
-        style={{
-          marginTop: 18,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
         <Text
           style={{
             color: secondaryColor,
-            fontFamily: "Sf-bold",
-            fontSize: 20,
-            lineHeight: 26,
+            fontFamily: "OpenRunde-Semibold",
+            fontSize: 17,
+            lineHeight: 24,
           }}
         >
-          Start Earning 6.00%
+          Start Earning <Text style={{ fontFamily: "OpenRunde-Bold" }}>6.00%</Text>
         </Text>
-        <View
-          style={{
-            marginLeft: 8,
-            width: 16,
-            height: 16,
-            borderRadius: 8,
-            borderWidth: 1.7,
-            borderColor: secondaryColor,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text
-            style={{
-              color: secondaryColor,
-              fontFamily: "Sf-bold",
-              fontSize: 11,
-              lineHeight: 14,
-            }}
-          >
-            i
-          </Text>
-        </View>
+        <SymbolView
+          name="info.circle"
+          tintColor={secondaryColor}
+          weight="semibold"
+          size={16}
+        />
       </View>
 
-      <View style={{ width: "100%", marginTop: 17 }}>
+      <View style={{ width: "100%", marginTop: 2 }}>
         <NumberTickerReadout store={store} width={width} isDark={isDark} />
       </View>
 
       <Text
         style={{
-          marginTop: 9,
+          marginTop: 2,
           color: secondaryColor,
-          fontFamily: "Sf-semibold",
-          fontSize: 18,
+          fontFamily: "OpenRunde-Semibold",
+          fontSize: 17,
           lineHeight: 24,
           textAlign: "center",
         }}

@@ -5,6 +5,19 @@ export type RangeMeta = {
   totalValue: number;
   percentChange: number;
   periodLabel: string;
+  // compare scrubbed prices with the price at the start of the range
+  openPrice: number;
+  // map a normalized sample to its price
+  zeroPrice: number;
+  pricePerUnit: number;
+};
+
+type RangeSummary = Pick<
+  RangeMeta,
+  "totalValue" | "percentChange" | "periodLabel"
+> & {
+  // set the scale when the rounded percent says too little about the line
+  pricePerUnit?: number;
 };
 
 export type ChartDataBySource = {
@@ -76,10 +89,20 @@ const REFERENCE_SERIES: Record<RangeType, number[]> = {
   ],
 };
 
-const metadata: Record<DataSourceOption, Record<RangeType, RangeMeta>> = {
+const summaries: Record<DataSourceOption, Record<RangeType, RangeSummary>> = {
   Revenue: {
-    "1H": { totalValue: 2_417.71, percentChange: 0.03, periodLabel: "last hour" },
-    "1D": { totalValue: 2_502.3, percentChange: 0, periodLabel: "last day" },
+    "1H": {
+      totalValue: 2_417.71,
+      percentChange: 0.03,
+      periodLabel: "last hour",
+      pricePerUnit: 0.038,
+    },
+    "1D": {
+      totalValue: 2_502.3,
+      percentChange: 0,
+      periodLabel: "last day",
+      pricePerUnit: 0.208,
+    },
     "1W": { totalValue: 2_518.42, percentChange: 3.61, periodLabel: "last week" },
     "1M": { totalValue: 2_631.84, percentChange: 30.9, periodLabel: "last month" },
     "1Y": { totalValue: 2_148.63, percentChange: -43.83, periodLabel: "last year" },
@@ -120,16 +143,44 @@ function getSeries(range: RangeType, source: DataSourceOption) {
   );
 }
 
-const makeSourceData = (source: DataSourceOption): ChartDataBySource => ({
-  chartDataSets: {
+// scale prices so higher points on the line always show higher prices
+function getRangeMeta(summary: RangeSummary, series: readonly number[]): RangeMeta {
+  const first = series[0];
+  const last = series[series.length - 1];
+  const openPrice = summary.totalValue / (1 + summary.percentChange / 100);
+  const pricePerUnit =
+    summary.pricePerUnit ??
+    Math.abs((summary.totalValue - openPrice) / (last - first || 1));
+
+  return {
+    ...summary,
+    openPrice,
+    pricePerUnit,
+    zeroPrice: summary.totalValue - last * pricePerUnit,
+  };
+}
+
+const makeSourceData = (source: DataSourceOption): ChartDataBySource => {
+  const chartDataSets = {
     "1H": getSeries("1H", source),
     "1D": getSeries("1D", source),
     "1W": getSeries("1W", source),
     "1M": getSeries("1M", source),
     "1Y": getSeries("1Y", source),
-  },
-  rangeMetadata: metadata[source],
-});
+  };
+  const ranges = summaries[source];
+
+  return {
+    chartDataSets,
+    rangeMetadata: {
+      "1H": getRangeMeta(ranges["1H"], chartDataSets["1H"]),
+      "1D": getRangeMeta(ranges["1D"], chartDataSets["1D"]),
+      "1W": getRangeMeta(ranges["1W"], chartDataSets["1W"]),
+      "1M": getRangeMeta(ranges["1M"], chartDataSets["1M"]),
+      "1Y": getRangeMeta(ranges["1Y"], chartDataSets["1Y"]),
+    },
+  };
+};
 
 export const CHART_DATA_BY_SOURCE: Record<
   DataSourceOption,

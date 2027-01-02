@@ -62,11 +62,11 @@ if (__DEV__) Link.displayName = "FormLink";
 const styles = StyleSheet.create({
   link: {
     color: formColors.text,
-    fontFamily: "Sf-regular",
+    fontWeight: "400",
     fontSize: 17,
     lineHeight: 22,
   },
   bold: {
-    fontFamily: "Sf-semibold",
+    fontWeight: "600",
   },
 });

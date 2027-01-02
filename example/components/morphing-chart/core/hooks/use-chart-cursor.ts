@@ -17,7 +17,6 @@ import {
   type SharedValue,
   useFrameCallback,
   useSharedValue,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { Platform } from "react-native";
@@ -25,10 +24,11 @@ import { CHART_HEIGHT } from "@/components/morphing-chart/core/model/geometry";
 import type { CursorPoint } from "@/components/morphing-chart/core/types";
 import { getChartCursorPoint } from "@/components/morphing-chart/core/model/cursor";
 import {
-  CURSOR_ENTRY_SPRING,
   CURSOR_FADE_DURATION,
-  CURSOR_SCALE_DURATION,
+  CURSOR_SCALE_IN_DURATION,
+  CURSOR_SCALE_OUT_DURATION,
   CURSOR_SCALE_START,
+  PRESS_ROLL_DURATION,
 } from "@/components/morphing-chart/core/model/chart-config";
 
 type UseChartCursorOptions = {
@@ -41,7 +41,6 @@ export type ChartCursorState = {
   clearCursor: () => void;
   clearCursorReadout: () => void;
   cursor: CursorPoint | null;
-  releasedCursor: CursorPoint | null;
   cursorIndex: number | null;
   cursorIndexShared: SharedValue<number>;
   isScrubbing: boolean;
@@ -66,7 +65,6 @@ export function useChartCursor({
   chartWidth,
 }: UseChartCursorOptions): ChartCursorState {
   const [cursor, setCursor] = useState<CursorPoint | null>(null);
-  const [releasedCursor, setReleasedCursor] = useState<CursorPoint | null>(null);
   const [cursorIndex, setCursorIndex] = useState<number | null>(null);
   // track a held cursor separately from active scrubbing
   const [isScrubbing, setIsScrubbing] = useState(false);
@@ -76,6 +74,7 @@ export function useChartCursor({
   const pointsShared = useSharedValue(points);
   const graphWidthShared = useSharedValue(graphWidth);
   const scrubbingActive = useSharedValue(0);
+  const pressedAt = useSharedValue(0);
   const panEnded = useSharedValue(0);
   const pendingReactCommit = useSharedValue(0);
   const releaseRequested = useSharedValue(0);
@@ -109,7 +108,6 @@ export function useChartCursor({
       // return the readout to slots while the cursor label fades out
       if (stopScrubbing) {
         setCursor(null);
-        setReleasedCursor(cursorPoint);
         setCursorIndex(safeIndex);
         setIsScrubbing(false);
         return;
@@ -122,7 +120,6 @@ export function useChartCursor({
   );
 
   const beginScrubbing = useCallback(() => {
-    setReleasedCursor(null);
     setIsScrubbing(true);
   }, []);
 
@@ -183,7 +180,10 @@ export function useChartCursor({
     "worklet";
 
     cursorScale.value = CURSOR_SCALE_START;
-    cursorScale.value = withSpring(1, CURSOR_ENTRY_SPRING);
+    cursorScale.value = withTiming(1, {
+      duration: CURSOR_SCALE_IN_DURATION,
+      easing: Easing.in(Easing.quad),
+    });
     fadeProgress.value = 0;
     fadeProgress.value = withTiming(1, {
       duration: CURSOR_FADE_DURATION,
@@ -266,11 +266,9 @@ export function useChartCursor({
   // settle numeric readouts before the visual cursor finishes fading
   const clearCursorReadout = useCallback(() => {
     setCursor(null);
-    setReleasedCursor(null);
   }, []);
 
   const stopScrubbing = useCallback(() => {
-    setReleasedCursor(null);
     setIsScrubbing(false);
   }, []);
 
@@ -284,7 +282,7 @@ export function useChartCursor({
 
     fadeOutStarted.value = 1;
     cursorScale.value = withTiming(0, {
-      duration: CURSOR_SCALE_DURATION,
+      duration: CURSOR_SCALE_OUT_DURATION,
       easing: Easing.in(Easing.quad),
     });
     fadeProgress.value = withTiming(
@@ -317,6 +315,21 @@ export function useChartCursor({
     scrubbingActive,
   ]);
 
+  // keep the slots rolling until the press settles and then track the finger
+  const trackWhenSettled = useCallback(() => {
+    "worklet";
+
+    if (
+      scrubbingActive.value === 1 ||
+      Date.now() - pressedAt.value < PRESS_ROLL_DURATION
+    ) {
+      return;
+    }
+
+    scrubbingActive.value = 1;
+    runOnJS(beginScrubbing)();
+  }, [beginScrubbing, pressedAt, scrubbingActive]);
+
   const panGesture = useMemo(
     () => {
       const pan = Gesture.Pan()
@@ -325,14 +338,14 @@ export function useChartCursor({
 
           panEnded.value = 0;
           releaseRequested.value = 0;
-          scrubbingActive.value = 1;
+          trackWhenSettled();
           updateCursor(event.x);
-          runOnJS(beginScrubbing)();
           runOnJS(impactHaptic)();
         })
         .onUpdate((event) => {
           "worklet";
 
+          trackWhenSettled();
           updateCursor(event.x);
         })
         .onEnd((event) => {
@@ -386,6 +399,7 @@ export function useChartCursor({
           "worklet";
 
           scrubbingActive.value = 0;
+          pressedAt.value = Date.now();
           updateCursor(event.x);
         })
         .onEnd((_event, success) => {
@@ -393,6 +407,8 @@ export function useChartCursor({
 
           if (success) {
             runOnJS(scheduleStopScrubbing)();
+            // roll the readout back while the cursor fades
+            runOnJS(clearCursorReadout)();
             clearCursor();
           }
         });
@@ -401,9 +417,11 @@ export function useChartCursor({
     },
     [
       clearCursor,
-      beginScrubbing,
+      clearCursorReadout,
       graphWidthShared,
       panEnded,
+      pressedAt,
+      trackWhenSettled,
       pendingReactCommit,
       pointsShared,
       releaseRequested,
@@ -417,7 +435,6 @@ export function useChartCursor({
     clearCursor,
     clearCursorReadout,
     cursor,
-    releasedCursor,
     cursorIndex,
     cursorIndexShared,
     isScrubbing,

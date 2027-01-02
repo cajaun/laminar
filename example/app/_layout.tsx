@@ -15,13 +15,9 @@ export default function RootLayout() {
   const isDark = useColorScheme() === "dark";
   const isLiquidGlass = isLiquidGlassAvailable();
   const [loaded] = useFonts({
-    "Sf-black": require("../assets/fonts/SF-Pro-Rounded-Black.otf"),
-    "Sf-bold": require("../assets/fonts/SF-Pro-Rounded-Bold.otf"),
-    "Sf-semibold": require("../assets/fonts/SF-Pro-Rounded-Semibold.otf"),
-    "Sf-medium": require("../assets/fonts/SF-Pro-Rounded-Medium.otf"),
-    "Sf-regular": require("../assets/fonts/SF-Pro-Rounded-Regular.otf"),
-    "Sf-light": require("../assets/fonts/SF-Pro-Rounded-Light.otf"),
-    "Sf-thin": require("../assets/fonts/SF-Pro-Rounded-Thin.otf"),
+    "OpenRunde-Medium": require("../assets/fonts/OpenRunde-Medium.otf"),
+    "OpenRunde-Semibold": require("../assets/fonts/OpenRunde-Semibold.otf"),
+    "OpenRunde-Bold": require("../assets/fonts/OpenRunde-Bold.otf"),
   });
 
   if (!loaded) {
@@ -45,7 +41,7 @@ export default function RootLayout() {
                   ? "dark"
                   : "light",
               headerTintColor: foregroundColor,
-              headerTitleStyle: { fontFamily: "Sf-semibold" },
+              headerTitleStyle: { fontWeight: "600" },
               headerStyle: {
                 backgroundColor: Platform.select({
                   ios: undefined,

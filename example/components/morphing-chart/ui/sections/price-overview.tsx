@@ -1,24 +1,32 @@
 import React from "react";
-import { Text, View, type TextStyle } from "react-native";
+import { View, type TextStyle } from "react-native";
 import { Laminar } from "react-native-laminar";
-import type { MorphNumberMode } from "react-native-laminar";
-import type { SharedValue } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  type SharedValue,
+  useAnimatedStyle,
+  useDerivedValue,
+  withTiming,
+} from "react-native-reanimated";
 import type { RangeMeta } from "@/components/morphing-chart/data/chart-data";
 import type { MorphingAsset } from "@/components/morphing-chart/ui/assets/asset-config";
-import { REFERENCE_GREEN } from "@/components/morphing-chart/core/model/chart-config";
 import {
-  formatPercent,
-} from "@/components/morphing-chart/core/model/chart-formatters";
+  READOUT_ROLL_DURATION,
+  REFERENCE_GRAY,
+  REFERENCE_GREEN,
+  TREND_ARROW_DURATION,
+  TREND_COLOR_DURATION,
+} from "@/components/morphing-chart/core/model/chart-config";
+import { formatPercent } from "@/components/morphing-chart/core/model/chart-formatters";
 import { getCursorDisplayPercent } from "@/components/morphing-chart/core/model/cursor-values";
+import { ChartText } from "@/components/morphing-chart/ui/primitives/chart-text";
 import { SFIcon } from "@/components/morphing-chart/ui/primitives/sf-icon";
 import { useMorphingChartTheme } from "@/components/morphing-chart/ui/morphing-chart-theme";
 
-const fullReadoutContainerStyle = { width: "100%" } as const;
+const READOUT_FONT_SIZE = 23.5;
+const READOUT_LETTER_SPACING = -0.6;
+const READOUT_LINE_HEIGHT = 32;
 const priceFormatters = new Map<number, Intl.NumberFormat>();
-const formattedPriceValuesCache = new WeakMap<
-  readonly number[],
-  Map<number, readonly string[]>
->();
 
 function formatPrice(value: number, fractionDigits: number) {
   let formatter = priceFormatters.get(fractionDigits);
@@ -34,45 +42,55 @@ function formatPrice(value: number, fractionDigits: number) {
   return `$${formatter.format(value)}`;
 }
 
-// reuse formatted ticker strings while scrub data stays unchanged
-function formatPriceValues(
-  values: readonly number[],
-  fractionDigits: number,
-): readonly string[] {
-  let fractionCache = formattedPriceValuesCache.get(values);
+type ReadoutProps = Pick<
+  React.ComponentProps<typeof Laminar>,
+  "animatedText" | "leading" | "align"
+> & {
+  text: string;
+  color: string;
+  fontFamily: string;
+};
 
-  if (!fractionCache) {
-    fractionCache = new Map();
-    formattedPriceValuesCache.set(values, fractionCache);
-  }
+// roll between values at rest and follow the finger in the same place
+const Readout = React.memo(function Readout({
+  color,
+  fontFamily,
+  ...readout
+}: ReadoutProps) {
+  const style: TextStyle = React.useMemo(
+    () => ({
+      color,
+      fontFamily,
+      letterSpacing: READOUT_LETTER_SPACING,
+      lineHeight: READOUT_LINE_HEIGHT,
+    }),
+    [color, fontFamily],
+  );
 
-  const cached = fractionCache.get(fractionDigits);
-  if (cached) return cached;
-
-  const next = values.map((value) => formatPrice(value, fractionDigits));
-  fractionCache.set(fractionDigits, next);
-  return next;
-}
-
-// keep slots at the last settled value while ticker mode follows the ui thread cursor
-function useSlotsPreloadValue(value: string, numberMode: MorphNumberMode) {
-  const settledValueRef = React.useRef(value);
-  if (numberMode !== "ticker") {
-    settledValueRef.current = value;
-  }
-
-  return numberMode === "ticker" ? settledValueRef.current : value;
-}
+  return (
+    <Laminar
+      {...readout}
+      variant="slots"
+      slotMode="direct"
+      allowFontScaling={false}
+      animationPreset="step"
+      animationDuration={READOUT_ROLL_DURATION}
+      fontSize={READOUT_FONT_SIZE}
+      leadingGap={5}
+      shadow
+      style={style}
+    />
+  );
+});
 
 type PriceOverviewProps = {
   asset: MorphingAsset;
   cursorIndexShared: SharedValue<number>;
   displayValue: number;
   meta: RangeMeta;
-  numberMode: MorphNumberMode;
   priceFractionDigits: number;
-  slotStartValue: number | null;
-  tickerValues: readonly number[] | null;
+  // hold one price per sample while the readout follows the finger
+  scrubValues: readonly number[] | null;
   width: number;
 };
 
@@ -81,39 +99,32 @@ export const PriceOverview = React.memo(function PriceOverview({
   cursorIndexShared,
   displayValue,
   meta,
-  numberMode,
   priceFractionDigits,
-  slotStartValue,
-  tickerValues,
+  scrubValues,
   width,
 }: PriceOverviewProps) {
   const theme = useMorphingChartTheme();
+
   return (
     <View
-      className="mt-6 flex-row items-end justify-between"
+      className="mt-[10px] flex-row items-end justify-between"
       style={{ width }}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
         <PriceIdentity asset={asset} color={theme.primary} />
         <PriceReadout
+          color={theme.primary}
           cursorIndexShared={cursorIndexShared}
           displayValue={displayValue}
-          numberMode={numberMode}
           priceFractionDigits={priceFractionDigits}
-          slotStartValue={slotStartValue}
-          tickerValues={tickerValues}
-          color={theme.primary}
-          backgroundColor={theme.background}
+          scrubValues={scrubValues}
         />
       </View>
       <PercentReadout
         cursorIndexShared={cursorIndexShared}
         displayValue={displayValue}
         meta={meta}
-        numberMode={numberMode}
-        tickerValues={tickerValues}
-        backgroundColor={theme.background}
-        slotStartValue={slotStartValue}
+        scrubValues={scrubValues}
       />
     </View>
   );
@@ -121,31 +132,29 @@ export const PriceOverview = React.memo(function PriceOverview({
 
 PriceOverview.displayName = "PriceOverview";
 
-type PriceIdentityProps = {
-  asset: MorphingAsset;
-  color: string;
-};
-
 const PriceIdentity = React.memo(function PriceIdentity({
   asset,
   color,
-}: PriceIdentityProps) {
+}: {
+  asset: MorphingAsset;
+  color: string;
+}) {
   return (
-    <View className="mb-0.5 flex-row items-center gap-2">
-      <Text
-        className="font-sf-bold text-[30px] leading-9"
+    <View className="h-[32px] flex-row items-center gap-[7px]">
+      <ChartText
+        className="font-runde-bold text-[23.5px] leading-[32px]"
         style={{ color }}
       >
         Ethereum
-      </Text>
+      </ChartText>
       {asset === "ethereum" ? (
         <SFIcon
           name="checkmark.seal.fill"
-          size={31}
+          size={28}
           color="#4CAEFF"
           weight="bold"
           fallback="✓"
-          fallbackSize={25}
+          fallbackSize={18}
         />
       ) : null}
     </View>
@@ -154,178 +163,167 @@ const PriceIdentity = React.memo(function PriceIdentity({
 
 PriceIdentity.displayName = "PriceIdentity";
 
-type NumericReadoutProps = {
-  cursorIndexShared: SharedValue<number>;
-  displayValue: number;
-  meta: RangeMeta;
-  numberMode: MorphNumberMode;
-  priceFractionDigits: number;
-  slotStartValue: number | null;
-  tickerValues: readonly number[] | null;
-  backgroundColor: string;
-};
-
 const PriceReadout = React.memo(function PriceReadout({
+  color,
   cursorIndexShared,
   displayValue,
-  numberMode,
   priceFractionDigits,
-  slotStartValue,
-  tickerValues,
-  color,
-  backgroundColor,
-}: Omit<NumericReadoutProps, "meta"> & { color: string }) {
-  const priceText = formatPrice(displayValue, priceFractionDigits);
-  const slotsPreloadValue = useSlotsPreloadValue(priceText, numberMode);
-  const tickerPriceValues = React.useMemo(
+  scrubValues,
+}: Pick<
+  PriceOverviewProps,
+  "cursorIndexShared" | "displayValue" | "priceFractionDigits" | "scrubValues"
+> & { color: string }) {
+  const animatedText = React.useMemo(
     () =>
-      tickerValues
-        ? formatPriceValues(tickerValues, priceFractionDigits)
-        : [],
-    [priceFractionDigits, tickerValues],
-  );
-  const animatedPriceText = React.useMemo(
-    () =>
-      numberMode === "ticker" && tickerPriceValues.length > 0
-        ? { index: cursorIndexShared, values: tickerPriceValues }
+      scrubValues
+        ? {
+            index: cursorIndexShared,
+            values: scrubValues.map((value) =>
+              formatPrice(value, priceFractionDigits),
+            ),
+          }
         : undefined,
-    [cursorIndexShared, numberMode, tickerPriceValues],
-  );
-  const slotStartPriceText = React.useMemo(
-    () =>
-      slotStartValue === null
-        ? undefined
-        : formatPrice(slotStartValue, priceFractionDigits),
-    [priceFractionDigits, slotStartValue],
-  );
-  const priceTextStyle: TextStyle = React.useMemo(
-    () => ({
-      color,
-      fontVariant: ["tabular-nums"],
-      fontFamily: "Sf-bold",
-      fontWeight: "700" as const,
-      letterSpacing: -1.5,
-      lineHeight: 36,
-    }),
-    [color],
-  );
-  const numberShadow = React.useMemo(
-    () => ({ color: backgroundColor }),
-    [backgroundColor],
+    [cursorIndexShared, priceFractionDigits, scrubValues],
   );
 
   return (
-    <Laminar
-      animatedText={animatedPriceText}
-      fromValue={slotStartPriceText}
-      preloadValue={slotsPreloadValue}
-      text={priceText}
-      variant="number"
-      numberMode={numberMode}
-      align="left"
-      autoSize
-      clipToBounds={false}
-      fontSize={30}
-      shadow={numberShadow}
-      containerStyle={fullReadoutContainerStyle}
-      style={priceTextStyle}
+    <Readout
+      text={formatPrice(displayValue, priceFractionDigits)}
+      animatedText={animatedText}
+      color={color}
+      fontFamily="OpenRunde-Bold"
     />
   );
 });
 
 PriceReadout.displayName = "PriceReadout";
 
+type TrendMotion = {
+  readonly rotation: SharedValue<number>;
+  readonly fall: SharedValue<number>;
+};
+
+// turn the arrow and fade the color when the percent crosses zero
+function useTrendMotion(
+  displayPercent: number,
+  scrubPercents: readonly number[] | undefined,
+  cursorIndexShared: SharedValue<number>,
+): TrendMotion {
+  const isFalling = useDerivedValue<number>(() => {
+    const index = Math.round(cursorIndexShared.value);
+    const percent = scrubPercents?.[index] ?? displayPercent;
+
+    return percent < 0 ? 1 : 0;
+  }, [cursorIndexShared, displayPercent, scrubPercents]);
+  const rotation = useDerivedValue(() =>
+    withTiming(isFalling.value * -180, {
+      duration: TREND_ARROW_DURATION,
+      easing: Easing.out(Easing.quad),
+    }),
+  );
+  const fall = useDerivedValue(() =>
+    withTiming(isFalling.value, {
+      duration: TREND_COLOR_DURATION,
+      easing: Easing.inOut(Easing.quad),
+    }),
+  );
+
+  return { rotation, fall };
+}
+
+const TrendArrow = React.memo(function TrendArrow({
+  color,
+  rotation,
+}: {
+  color: string;
+  rotation: SharedValue<number>;
+}) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${rotation.value}deg` }],
+  }));
+
+  return (
+    <Animated.View style={style}>
+      <SFIcon
+        name="arrow.up"
+        size={19}
+        color={color}
+        weight="bold"
+        fallback="↑"
+        fallbackSize={20}
+      />
+    </Animated.View>
+  );
+});
+
 const PercentReadout = React.memo(function PercentReadout({
   cursorIndexShared,
   displayValue,
   meta,
-  numberMode,
-  tickerValues,
-  slotStartValue,
-  backgroundColor,
-}: Omit<NumericReadoutProps, "priceFractionDigits">) {
-  const displayPercentChange = getCursorDisplayPercent(
-    meta.percentChange,
-    meta.totalValue,
-    displayValue,
+  scrubValues,
+}: Pick<
+  PriceOverviewProps,
+  "cursorIndexShared" | "displayValue" | "meta" | "scrubValues"
+>) {
+  const displayPercent = getCursorDisplayPercent(meta, displayValue);
+  const scrubPercents = React.useMemo(
+    () => scrubValues?.map((value) => getCursorDisplayPercent(meta, value)),
+    [meta, scrubValues],
   );
-  const percentText = formatPercent(displayPercentChange);
-  const slotsPreloadValue = useSlotsPreloadValue(percentText, numberMode);
-  const slotStartPercentText = React.useMemo(
+  const animatedText = React.useMemo(
     () =>
-      slotStartValue === null
-        ? undefined
-        : formatPercent(
-            getCursorDisplayPercent(
-              meta.percentChange,
-              meta.totalValue,
-              slotStartValue,
-            ),
-          ),
-    [meta.percentChange, meta.totalValue, slotStartValue],
-  );
-  const tickerPercentValues = React.useMemo(
-    () =>
-      tickerValues?.map((value) =>
-        formatPercent(
-          getCursorDisplayPercent(meta.percentChange, meta.totalValue, value),
-        ),
-      ) ?? [],
-    [meta.percentChange, meta.totalValue, tickerValues],
-  );
-  const animatedPercentText = React.useMemo(
-    () =>
-      numberMode === "ticker" && tickerPercentValues.length > 0
-        ? { index: cursorIndexShared, values: tickerPercentValues }
+      scrubPercents
+        ? { index: cursorIndexShared, values: scrubPercents.map(formatPercent) }
         : undefined,
-    [cursorIndexShared, numberMode, tickerPercentValues],
+    [cursorIndexShared, scrubPercents],
   );
-  const percentTextStyle: TextStyle = React.useMemo(
-    () => ({
-      color: REFERENCE_GREEN,
-      fontVariant: ["tabular-nums"],
-      fontFamily: "Sf-bold",
-      fontWeight: "700" as const,
-      letterSpacing: -1.5,
-      lineHeight: 36,
-    }),
-    [],
+  const { rotation, fall } = useTrendMotion(
+    displayPercent,
+    scrubPercents,
+    cursorIndexShared,
   );
-  const numberShadow = React.useMemo(
-    () => ({ color: backgroundColor }),
-    [backgroundColor],
+  const risingStyle = useAnimatedStyle(() => ({ opacity: 1 - fall.value }));
+  const fallingStyle = useAnimatedStyle(() => ({
+    opacity: fall.value > 0 ? 1 : 0,
+  }));
+  const risingArrow = React.useMemo(
+    () => <TrendArrow color={REFERENCE_GREEN} rotation={rotation} />,
+    [rotation],
   );
-  const percentLeading = React.useMemo(
-    () => (
-      <SFIcon
-        name="arrow.up"
-        size={20}
-        color={REFERENCE_GREEN}
-        weight="semibold"
-        fallback="↑"
-        fallbackSize={20}
-      />
-    ),
-    [],
+  const fallingArrow = React.useMemo(
+    () => <TrendArrow color={REFERENCE_GRAY} rotation={rotation} />,
+    [rotation],
   );
+  const text = formatPercent(displayPercent);
+
+  // uncover the gray copy below so the color blends while the digits roll
   return (
-    <View className="items-end pb-1.25" style={{ flexShrink: 0 }}>
-      <Laminar
-        animatedText={animatedPercentText}
-        fromValue={slotStartPercentText}
-        preloadValue={slotsPreloadValue}
-        text={percentText}
-        variant="number"
-        numberMode={numberMode}
-        align="right"
-        leading={percentLeading}
-        leadingGap={4}
-        autoSize
-        clipToBounds={false}
-        fontSize={30}
-        shadow={numberShadow}
-        style={percentTextStyle}
-      />
+    <View style={{ flexShrink: 0 }}>
+      <Animated.View className="items-end" style={fallingStyle}>
+        <Readout
+          text={text}
+          animatedText={animatedText}
+          align="right"
+          color={REFERENCE_GRAY}
+          fontFamily="OpenRunde-Semibold"
+          leading={fallingArrow}
+        />
+      </Animated.View>
+      <Animated.View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        pointerEvents="none"
+        style={[{ position: "absolute", top: 0, right: 0 }, risingStyle]}
+      >
+        <Readout
+          text={text}
+          animatedText={animatedText}
+          align="right"
+          color={REFERENCE_GREEN}
+          fontFamily="OpenRunde-Semibold"
+          leading={risingArrow}
+        />
+      </Animated.View>
     </View>
   );
 });

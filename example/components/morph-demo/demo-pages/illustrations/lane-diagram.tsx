@@ -14,7 +14,7 @@ const LANE_FONT_SIZE = 25;
 
 export const laneTextStyle: TextStyle = {
   width: LANE_WIDTH,
-  fontFamily: "Sf-semibold",
+  fontWeight: "600",
   fontSize: LANE_FONT_SIZE,
   lineHeight: LANE_TEXT_HEIGHT,
   fontVariant: ["tabular-nums"],
@@ -29,7 +29,7 @@ export const laneSlotStyle = {
 
 const captionStyle = {
   marginBottom: 8,
-  fontFamily: "Sf-semibold",
+  fontWeight: "600",
   fontSize: 12,
   letterSpacing: 0.5,
   textAlign: "center",
@@ -137,7 +137,7 @@ export function LaneDiagram({
         <Text
           style={{
             color: theme.secondary,
-            fontFamily: "Sf-semibold",
+            fontWeight: "600",
             fontSize: LANE_FONT_SIZE,
             fontVariant: ["tabular-nums"],
           }}

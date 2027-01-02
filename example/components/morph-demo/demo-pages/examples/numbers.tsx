@@ -28,7 +28,7 @@ const NumbersPreview = React.memo(function NumbersPreview({
       containerStyle={{ alignSelf: "center" }}
       style={{
         color: theme.primary,
-        fontFamily: "Sf-semibold",
+        fontWeight: "600",
         fontSize: 62,
         fontVariant: ["tabular-nums"],
         textAlign: "center",

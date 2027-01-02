@@ -49,7 +49,7 @@ const ConfirmationPreview = React.memo(function ConfirmationPreview({
           containerStyle={{ width: "100%" }}
           style={{
             color: theme.inverse,
-            fontFamily: "Sf-bold",
+            fontWeight: "700",
             fontSize: 24,
             textAlign: "center",
           }}

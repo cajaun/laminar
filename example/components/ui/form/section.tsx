@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     paddingVertical: 8,
     color: formColors.textSecondary,
-    fontFamily: "Sf-regular",
+    fontWeight: "400",
     fontSize: 13,
     lineHeight: 18,
     textTransform: "uppercase",
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
   sectionHint: {
     paddingVertical: 8,
     color: formColors.textSecondary,
-    fontFamily: "Sf-regular",
+    fontWeight: "400",
     fontSize: 13,
     lineHeight: 18,
   },
@@ -520,21 +520,21 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingHorizontal: 20,
     color: formColors.textSecondary,
-    fontFamily: "Sf-regular",
+    fontWeight: "400",
     fontSize: 13,
     lineHeight: 18,
   },
   text: {
     color: formColors.text,
-    fontFamily: "Sf-regular",
+    fontWeight: "400",
     fontSize: 17,
     lineHeight: 22,
   },
   boldText: {
-    fontFamily: "Sf-semibold",
+    fontWeight: "600",
   },
   linkText: {
-    fontFamily: "Sf-regular",
+    fontWeight: "400",
   },
   hintText: {
     flexShrink: 1,
@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 11,
     color: formColors.text,
-    fontFamily: "Sf-regular",
+    fontWeight: "400",
     fontSize: 17,
     lineHeight: 22,
   } satisfies TextStyle,

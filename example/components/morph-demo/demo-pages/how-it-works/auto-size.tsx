@@ -30,7 +30,7 @@ const AutoSizeValue = React.memo(function AutoSizeValue({
   const previewTextStyle = React.useMemo(
     () => ({
       color: theme.primary,
-      fontFamily: "Sf-semibold" as const,
+      fontWeight: "600" as const,
       fontSize: 32,
     }),
     [theme.primary],

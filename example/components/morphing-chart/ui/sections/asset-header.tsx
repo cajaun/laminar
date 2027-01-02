@@ -14,33 +14,28 @@ function AssetHeaderComponent({ asset, width }: AssetHeaderProps) {
   const theme = useMorphingChartTheme();
 
   return (
-    <View className="max-w-140" style={{ width }}>
+    <View className="max-w-[560px]" style={{ width }}>
       <View
-        className="h-2 w-14 self-center rounded-full"
+        className="h-[5px] w-[36px] self-center rounded-full"
         style={{ backgroundColor: theme.headerHandle }}
       />
-      <View className="mt-5.5 flex-row items-center justify-between">
-        <View
-          className="h-13.5 w-13.5 items-center justify-center rounded-full p-1"
-          style={{ backgroundColor: theme.background }}
-        >
-          <EthereumIcon />
-        </View>
-        <View className="flex-row items-center gap-4">
+      <View className="mt-[24px] flex-row items-start justify-between">
+        <EthereumIcon size={56} />
+        <View className="-mt-[2px] flex-row items-center gap-[14px]">
           <SFIcon
             name="star.fill"
-            size={31}
+            size={26}
             color={theme.favorite}
-            weight="medium"
+            weight="regular"
             fallback="★"
           />
           <SFIcon
             name="ellipsis"
-            size={26}
+            size={21}
             color={theme.icon}
             weight="bold"
             fallback="•••"
-            fallbackSize={16}
+            fallbackSize={9}
           />
         </View>
       </View>

@@ -31,7 +31,7 @@ describe("glyph metrics", () => {
   test("GM-DT-001 sums known glyphs and shares tabular digit widths", () => {
     const style = { fontVariant: ["tabular-nums" as const] };
     const hook = renderHook(
-      ({ value }: { value: string }) => useFittedContent(value, style, "key", true),
+      ({ value }: { value: string }) => useFittedContent(value, style, "key", true, true),
       { value: "$12" }
     );
 
@@ -53,9 +53,12 @@ describe("glyph metrics", () => {
     });
   });
 
-  test("GM-REG-001 fits the zero width cell of the first digit", () => {
+  test.each([
+    ["GM-REG-001 fits the zero width cell of a rolling first digit", true, 24],
+    ["GM-REG-002 fits the own width of a typed first digit", false, 20],
+  ] as const)("%s", (_id, rollsFirstDigit, expected) => {
     const hook = renderHook(
-      () => useFittedContent("$11", undefined, "key", true),
+      () => useFittedContent("$11", undefined, "key", true, rollsFirstDigit),
       undefined
     );
 
@@ -64,6 +67,6 @@ describe("glyph metrics", () => {
       hook.result.captureWidth("0", 10);
       hook.result.captureWidth("1", 6);
     });
-    expect(hook.result.contentWidth).toBe(24);
+    expect(hook.result.contentWidth).toBe(expected);
   });
 });

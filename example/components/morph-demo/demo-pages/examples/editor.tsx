@@ -20,7 +20,7 @@ const EditorPreview = React.memo(function EditorPreview({
   const fontWeight = useCyclicValueStoreSnapshot(store.fontWeight);
   const theme = useDemoTheme();
   const currentFontSize = fontSize.value;
-  const currentFontFamily = fontWeight.value.fontFamily;
+  const currentFontWeight = fontWeight.value.fontWeight;
 
   return (
     <Laminar
@@ -32,7 +32,7 @@ const EditorPreview = React.memo(function EditorPreview({
       align="center"
       style={{
         color: theme.primary,
-        fontFamily: currentFontFamily,
+        fontWeight: currentFontWeight,
         fontSize: currentFontSize,
       }}
     />

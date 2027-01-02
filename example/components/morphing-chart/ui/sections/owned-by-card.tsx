@@ -1,5 +1,6 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { ChartText } from "@/components/morphing-chart/ui/primitives/chart-text";
 import type { MorphingAsset } from "@/components/morphing-chart/ui/assets/asset-config";
 import { useMorphingChartTheme } from "@/components/morphing-chart/ui/morphing-chart-theme";
 
@@ -13,26 +14,26 @@ function OwnedByCardComponent({ asset, width }: OwnedByCardProps) {
 
   return (
     <View
-      className="mt-6 h-11 flex-row items-center justify-center gap-2 rounded-2xl"
+      className="mt-[28px] h-[44px] flex-row items-center justify-center gap-[6px] rounded-[16px]"
       style={{ width, backgroundColor: theme.section }}
     >
-      <Text
-        className="font-sf-medium text-[18px]"
+      <ChartText
+        className="font-runde-medium text-[14.5px]"
         style={{ color: theme.secondary }}
       >
         Owned by
-      </Text>
-      <View className="h-5 w-5 items-center justify-center rounded-full bg-[#ACD7FC]">
-        <View className="relative h-2 w-3 rounded-xs bg-[#3880F7]">
-          <View className="absolute -right-px top-0.5 h-0.75 w-0.75 rounded-full bg-[#F7CE7A]" />
+      </ChartText>
+      <View className="h-[18px] w-[18px] items-center justify-center rounded-full bg-[#A3E3E9]">
+        <View className="relative h-[10px] w-[10px] rounded-[3px] bg-[#0DB3C4]">
+          <View className="absolute -right-px top-[3px] h-[4px] w-[4px] rounded-full bg-[#F9B04B]" />
         </View>
       </View>
-      <Text
-        className="font-sf-semibold text-[18px]"
+      <ChartText
+        className="font-runde-semibold text-[14.5px]"
         style={{ color: theme.primary }}
       >
         valmiera.eth
-      </Text>
+      </ChartText>
     </View>
   );
 }

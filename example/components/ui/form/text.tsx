@@ -40,16 +40,16 @@ const styles = StyleSheet.create({
   text: {
     flexShrink: 0,
     color: formColors.text,
-    fontFamily: "Sf-regular",
+    fontWeight: "400",
     fontSize: 17,
     lineHeight: 22,
   },
   bold: {
-    fontFamily: "Sf-semibold",
+    fontWeight: "600",
   },
   textField: {
     color: formColors.text,
-    fontFamily: "Sf-regular",
+    fontWeight: "400",
     fontSize: 17,
     lineHeight: 22,
   },

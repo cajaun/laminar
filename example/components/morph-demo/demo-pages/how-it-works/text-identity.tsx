@@ -44,7 +44,7 @@ const TextIdentityValue = React.memo(function TextIdentityValue({
   const previewTextStyle = React.useMemo(
     () => ({
       color: theme.primary,
-      fontFamily: "Sf-semibold" as const,
+      fontWeight: "600" as const,
       fontSize: 62,
       lineHeight: 78,
     }),
@@ -72,7 +72,7 @@ const TextIdentityMechanismPreview = React.memo(function TextIdentityMechanismPr
   const mechanismTextStyle = React.useMemo(
     () => ({
       color: theme.secondary,
-      fontFamily: "Sf-semibold" as const,
+      fontWeight: "600" as const,
       fontSize: 42,
     }),
     [theme.secondary],
@@ -95,7 +95,7 @@ const TextIdentityMechanismPreview = React.memo(function TextIdentityMechanismPr
       <Text
         style={{
           color: theme.secondary,
-          fontFamily: "Sf-semibold",
+          fontWeight: "600",
           fontSize: 13,
           letterSpacing: 0.5,
           textTransform: "uppercase",

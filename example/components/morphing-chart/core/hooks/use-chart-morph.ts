@@ -95,6 +95,9 @@ export function useChartMorph({
     );
   });
 
+  // follow the target range so the live dot leaves before the line reaches the edge
+  const hasEndpoint = useDerivedValue(() => graphWidthTo.value < layoutWidth);
+
   const animateTo = useCallback(
     (
       nextYValues: number[],
@@ -169,6 +172,7 @@ export function useChartMorph({
     animatedGraphWidth,
     animatedLinePath,
     animateTo,
+    hasEndpoint,
     rangeSelectionProgress,
     rangeTransitionFrom,
     rangeTransitionTo,

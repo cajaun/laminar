@@ -10,9 +10,17 @@ import {
   vec,
 } from "@shopify/react-native-skia";
 import {
+  cancelAnimation,
+  Easing,
   interpolateColor,
   type SharedValue,
+  useAnimatedReaction,
   useDerivedValue,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
 } from "react-native-reanimated";
 import { CHART_HEIGHT, CROSSHAIR_RADIUS } from "@/components/morphing-chart/core/model/geometry";
 import { Cursor } from "@/components/morphing-chart/core/components/cursor";
@@ -20,9 +28,16 @@ import { writeFutureClipPath } from "@/components/morphing-chart/core/rendering/
 import {
   CHART_COLOR,
   FUTURE_LINE_COLOR,
+  LIVE_DOT_DELAY,
+  LIVE_DOT_DURATION,
+  LIVE_PULSE_DURATION,
+  LIVE_PULSE_REST,
 } from "@/components/morphing-chart/core/model/chart-config";
 
-const LIVE_DOT_COLLAPSE_DISTANCE = CROSSHAIR_RADIUS * 8;
+const LIVE_PULSE_END_RADIUS = 20;
+const LIVE_PULSE_OPACITY = 0.32;
+// begin the first pulse outside the dot so it shows as soon as the dot lands
+const LIVE_PULSE_FIRST_PROGRESS = 0.28;
 
 function withAlpha(color: string, alpha: number) {
   if (!color.startsWith("#")) return color;
@@ -51,6 +66,7 @@ export type ChartCanvasProps = {
   fillBottomColor?: string;
   fillTopColor?: string;
   futureLineColor?: string;
+  hasEndpoint: SharedValue<boolean>;
   lineColor?: string;
   animatedFillPath: SharedValue<SkPath>;
   animatedLinePath: SharedValue<SkPath>;
@@ -68,6 +84,7 @@ function ChartCanvasComponent({
   fillBottomColor = CHART_COLOR,
   fillTopColor = CHART_COLOR,
   futureLineColor = FUTURE_LINE_COLOR,
+  hasEndpoint,
   lineColor = CHART_COLOR,
   animatedFillPath,
   animatedLinePath,
@@ -84,19 +101,70 @@ function ChartCanvasComponent({
     );
   });
   const animatedFutureLineColor = useDerivedValue(() =>
-    interpolateColor(fadeProgress.value, [0, 1], [lineColor, futureLineColor]),
+    // blend without gamma so the fade keeps its easing
+    interpolateColor(
+      fadeProgress.value,
+      [0, 1],
+      [lineColor, futureLineColor],
+      "RGB",
+      { gamma: 1 },
+    ),
   );
-  const animatedEndpointRadius = useDerivedValue(() => {
-    // hide the terminal marker when the line reaches the chart edge
-    const distanceToEdge = chartWidth - animatedGraphWidth.value;
+  const endpointScale = useSharedValue(hasEndpoint.value ? 1 : 0);
+  const animatedEndpointRadius = useDerivedValue(
+    () => CROSSHAIR_RADIUS * endpointScale.value,
+  );
+  const pulse = useSharedValue(1);
+  const pulseRadius = useDerivedValue(
+    () =>
+      endpointScale.value *
+      (CROSSHAIR_RADIUS +
+        (LIVE_PULSE_END_RADIUS - CROSSHAIR_RADIUS) * pulse.value),
+  );
+  const pulseOpacity = useDerivedValue(
+    () => LIVE_PULSE_OPACITY * (1 - pulse.value) * (1 - fadeProgress.value),
+  );
 
-    const scale = Math.max(
-      0,
-      Math.min(1, distanceToEdge / LIVE_DOT_COLLAPSE_DISTANCE),
-    );
+  useAnimatedReaction(
+    () => hasEndpoint.value,
+    (isVisible, wasVisible) => {
+      if (isVisible === wasVisible) return;
 
-    return CROSSHAIR_RADIUS * scale;
-  });
+      cancelAnimation(pulse);
+      pulse.value = 1;
+
+      if (!isVisible) {
+        endpointScale.value = 0;
+        return;
+      }
+
+      const delay = wasVisible === null ? 0 : LIVE_DOT_DELAY;
+      endpointScale.value = withDelay(
+        delay,
+        withTiming(1, { duration: LIVE_DOT_DURATION }),
+      );
+      pulse.value = withDelay(
+        delay,
+        withSequence(
+          withTiming(LIVE_PULSE_FIRST_PROGRESS, { duration: 0 }),
+          withTiming(1, {
+            duration: LIVE_PULSE_DURATION * (1 - LIVE_PULSE_FIRST_PROGRESS),
+            easing: Easing.linear,
+          }),
+          withRepeat(
+            withSequence(
+              withDelay(LIVE_PULSE_REST, withTiming(0, { duration: 0 })),
+              withTiming(1, {
+                duration: LIVE_PULSE_DURATION,
+                easing: Easing.linear,
+              }),
+            ),
+            -1,
+          ),
+        ),
+      );
+    },
+  );
   const animatedEndpointCenter = useDerivedValue(() => {
     // place the marker at the rendered path endpoint
     const endpoint = animatedLinePath.value.getLastPt();
@@ -142,7 +210,7 @@ function ChartCanvasComponent({
           color={lineColor}
           strokeCap="round"
           strokeJoin="round"
-          strokeWidth={5}
+          strokeWidth={4}
         />
       </Group>
       <Group clip={futureClipPath}>
@@ -152,9 +220,15 @@ function ChartCanvasComponent({
           color={animatedFutureLineColor}
           strokeCap="round"
           strokeJoin="round"
-          strokeWidth={5}
+          strokeWidth={4}
         />
       </Group>
+      <SkiaCircle
+        c={animatedEndpointCenter}
+        r={pulseRadius}
+        color={lineColor}
+        opacity={pulseOpacity}
+      />
       {/* align marker layers with line color transitions */}
       <Group clip={futureClipPath} invertClip>
         <SkiaCircle

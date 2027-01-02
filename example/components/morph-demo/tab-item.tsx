@@ -68,6 +68,6 @@ const styles = {
   text: {
     fontSize: 16,
     lineHeight: 24,
-    fontFamily: "Sf-medium",
+    fontWeight: "500" as const,
   },
 };

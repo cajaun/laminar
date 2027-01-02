@@ -9,7 +9,10 @@ import Svg, {
   Path,
   Stop,
 } from "react-native-svg";
-import { useGrowthChartMarker } from "../core/use-growth-chart-marker";
+import { createGrowthLine } from "../core/growth-curve";
+import { STEM_WIDTH, useGrowthChartMarker } from "../core/use-growth-chart-marker";
+
+const MARKER_COLOR = "#7391F8";
 
 export const GrowthChart = React.memo(function GrowthChart({
   width,
@@ -22,7 +25,10 @@ export const GrowthChart = React.memo(function GrowthChart({
   readonly axisColor: string;
   readonly isDark: boolean;
 }) {
-  const line = `M 0 ${height * 0.77} C ${width * 0.3} ${height * 0.69}, ${width * 0.7} ${height * 0.55}, ${width} 0`;
+  const line = React.useMemo(
+    () => createGrowthLine(width, height),
+    [height, width],
+  );
   const area = `${line} L ${width} ${height} L 0 ${height} Z`;
   const {
     chartGesture,
@@ -32,24 +38,24 @@ export const GrowthChart = React.memo(function GrowthChart({
   } = useGrowthChartMarker(width, height);
 
   return (
-    <View style={{ width, height: height + 44 }}>
+    <View style={{ width, height: height + 41 }}>
       <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         <Defs>
           <SvgLinearGradient id="projectionArea" x1="0" y1="0" x2="1" y2="0">
             <Stop
               offset="0"
-              stopColor={isDark ? "#B9D6FC" : "#238EFF"}
-              stopOpacity={isDark ? 0.2 : 0.17}
+              stopColor={isDark ? "#B9D6FC" : "#D1E7FD"}
+              stopOpacity={isDark ? 0.2 : 1}
             />
             <Stop
               offset="1"
-              stopColor={isDark ? "#A5A4F7" : "#9A91FF"}
-              stopOpacity={isDark ? 0.2 : 0.18}
+              stopColor={isDark ? "#A5A4F7" : "#EAEAFD"}
+              stopOpacity={isDark ? 0.2 : 1}
             />
           </SvgLinearGradient>
           <SvgLinearGradient id="projectionLine" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={isDark ? "#C0D3F9" : "#1688FF"} />
-            <Stop offset="1" stopColor={isDark ? "#9896F8" : "#9287FF"} />
+            <Stop offset="0" stopColor={isDark ? "#C0D3F9" : "#3C88F7"} />
+            <Stop offset="1" stopColor={isDark ? "#9896F8" : "#9695F8"} />
           </SvgLinearGradient>
         </Defs>
         <Path d={area} fill="url(#projectionArea)" />
@@ -59,8 +65,9 @@ export const GrowthChart = React.memo(function GrowthChart({
             <Path
               key={index}
               d={`M ${x} 0 L ${x} ${height}`}
-              stroke={isDark ? "#26252E" : "#E1E1E5"}
-              strokeDasharray="3 3"
+              stroke={isDark ? "#FFFFFF" : "#000000"}
+              strokeOpacity={isDark ? 0.14 : 0.11}
+              strokeDasharray="2.5 2.5"
               strokeWidth={1}
             />
           );
@@ -79,7 +86,7 @@ export const GrowthChart = React.memo(function GrowthChart({
           {
             position: "absolute",
             top: 0,
-            width: 12,
+            width: STEM_WIDTH,
             overflow: "hidden",
           },
           upperStemStyle,
@@ -89,7 +96,7 @@ export const GrowthChart = React.memo(function GrowthChart({
           colors={
             isDark
               ? ["rgba(119, 132, 255, 0.01)", "rgba(119, 132, 255, 0.08)"]
-              : ["rgba(155, 146, 255, 0.02)", "rgba(155, 146, 255, 0.12)"]
+              : ["rgba(115, 145, 248, 0.02)", "rgba(115, 145, 248, 0.2)"]
           }
           start={{ x: 0, y: 0 }}
           end={{ x: 0, y: 1 }}
@@ -100,9 +107,9 @@ export const GrowthChart = React.memo(function GrowthChart({
         style={[
           {
             position: "absolute",
-            width: 10,
-            backgroundColor: isDark ? "#7784FF" : "#9B92FF",
-            opacity: isDark ? 0.22 : 0.13,
+            width: STEM_WIDTH,
+            backgroundColor: MARKER_COLOR,
+            opacity: 0.29,
           },
           lowerStemStyle,
         ]}
@@ -122,36 +129,35 @@ export const GrowthChart = React.memo(function GrowthChart({
         >
           <View
             style={{
-              width: 35,
-              height: 35,
-              borderRadius: 17.5,
+              width: 30,
+              height: 30,
+              borderRadius: 15,
               backgroundColor: isDark ? "#29283F" : "white",
               alignItems: "center",
               justifyContent: "center",
               shadowColor: "#4C4C65",
-              shadowOpacity: 0.2,
-              shadowRadius: 6,
+              shadowOpacity: 0.14,
+              shadowRadius: 5,
               shadowOffset: { width: 0, height: 2 },
               elevation: 4,
             }}
           >
             <View
               style={{
-                width: 23,
-                height: 23,
-                borderRadius: 11.5,
-                backgroundColor: "#7784FF",
+                width: 22,
+                height: 22,
+                borderRadius: 11,
+                backgroundColor: MARKER_COLOR,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Svg width={15} height={14} viewBox="0 0 15 14">
+              <Svg width={12} height={9} viewBox="0 0 12 9">
                 <Path
-                  d="M6 2.5 1.8 7 6 11.5M9 2.5 13.2 7 9 11.5"
-                  fill="none"
+                  d="M4 1.5 1.2 4.5 4 7.5ZM8 1.5 10.8 4.5 8 7.5Z"
+                  fill="white"
                   stroke="white"
-                  strokeWidth={2.1}
-                  strokeLinecap="round"
+                  strokeWidth={1.8}
                   strokeLinejoin="round"
                 />
               </Svg>
@@ -162,7 +168,7 @@ export const GrowthChart = React.memo(function GrowthChart({
       <View
         style={{
           position: "absolute",
-          top: height + 17,
+          top: height + 20,
           left: 0,
           right: 0,
           flexDirection: "row",
@@ -179,7 +185,7 @@ export const GrowthChart = React.memo(function GrowthChart({
 const chartAxisText = (color: string) =>
   ({
     color,
-    fontFamily: "Sf-semibold",
-    fontSize: 16,
+    fontFamily: "OpenRunde-Semibold",
+    fontSize: 15,
     lineHeight: 21,
   }) as const;

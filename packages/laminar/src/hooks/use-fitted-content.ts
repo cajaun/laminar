@@ -14,18 +14,19 @@ export const useFittedContent = (
   value: string,
   style: TextStyle | undefined,
   styleKey: string,
-  enabled: boolean
+  enabled: boolean,
+  rollsFirstDigit: boolean
 ) => {
-  const glyphs = useMemo(
-    () =>
-      enabled
-        ? splitDisplayUnits(
-            // the first digit rolls inside a cell as wide as zero
-            getMeasurementGlyph(value, style).replace(/[0-9]/, "0")
-          ).map(normalizeDisplayUnit)
-        : NO_GLYPHS,
-    [enabled, style, value]
-  );
+  const glyphs = useMemo(() => {
+    if (!enabled) return NO_GLYPHS;
+
+    const measured = getMeasurementGlyph(value, style);
+
+    return splitDisplayUnits(
+      // a first digit that rolls needs a cell as wide as zero
+      rollsFirstDigit ? measured.replace(/[0-9]/, "0") : measured
+    ).map(normalizeDisplayUnit);
+  }, [enabled, rollsFirstDigit, style, value]);
   const { widths, isReady, captureWidth } = useGlyphMetrics(glyphs, styleKey);
   const contentWidth =
     enabled && isReady

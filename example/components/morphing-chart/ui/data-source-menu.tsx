@@ -31,7 +31,7 @@ export default function DataSourceMenu({
         onPress={() => setIsOpen(true)}
       >
         <View className="h-2 w-2 rounded-full bg-[#32C5FF]" />
-        <Text className="font-sf-semibold text-[15px] text-[#22262E]">
+        <Text className="font-semibold text-[15px] text-[#22262E]">
           {value}
         </Text>
         <Ionicons name="chevron-down" size={16} color="#68707D" />
@@ -48,7 +48,7 @@ export default function DataSourceMenu({
           onPress={() => setIsOpen(false)}
         >
           <View className="w-55 rounded-[18px] bg-white p-2 shadow-lg">
-            <Text className="px-3 pb-1.25 pt-1.75 font-sf-semibold text-[12px] uppercase tracking-[0.4px] text-[#9AA1AC]">
+            <Text className="px-3 pb-1.25 pt-1.75 font-semibold text-[12px] uppercase tracking-[0.4px] text-[#9AA1AC]">
               Data source
             </Text>
             {OPTIONS.map((option) => (
@@ -62,7 +62,7 @@ export default function DataSourceMenu({
                 onPress={() => choose(option)}
               >
                 <Text
-                  className={`font-sf-medium text-[16px] ${option === value ? "text-[#111318]" : "text-[#3D434D]"}`}
+                  className={`font-medium text-[16px] ${option === value ? "text-[#111318]" : "text-[#3D434D]"}`}
                 >
                   {option}
                 </Text>

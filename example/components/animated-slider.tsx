@@ -34,45 +34,47 @@ export const AnimatedSlider = React.memo(function AnimatedSlider({
   const sliderHeight = flattenedStyle?.height ?? 4;
   const sliderWidth = Math.max(0, flattenedStyle?.width ?? 0);
   const defaultPickerBorderRadius = pickerSize / 2;
-  const defaultScale = 0.8;
+  const pressedScale = 1.2;
+  // keep the whole picker above the track
+  const travel = Math.max(0, sliderWidth - pickerSize);
 
-  const translateX = useSharedValue(initialProgress * sliderWidth);
+  const translateX = useSharedValue(initialProgress * travel);
   const contextX = useSharedValue(0);
-  const scale = useSharedValue(defaultScale);
+  const scale = useSharedValue(1);
 
   const clampedTranslateX = useDerivedValue(() =>
-    clamp(translateX.get(), 0, sliderWidth),
+    clamp(translateX.get(), 0, travel),
   );
 
   useDerivedValue(() => {
     progress.set(
-      sliderWidth === 0 ? 0 : clampedTranslateX.get() / sliderWidth,
+      travel === 0 ? 0 : clampedTranslateX.get() / travel,
     );
   });
 
   const gesture = Gesture.Pan()
     .hitSlop(20)
     .onBegin(() => {
-      scale.set(withSpring(1));
+      scale.set(withSpring(pressedScale));
       contextX.set(clampedTranslateX.get());
     })
     .onUpdate((event) => {
       translateX.set(contextX.get() + event.translationX);
     })
     .onFinalize(() => {
-      scale.set(withSpring(defaultScale));
+      scale.set(withSpring(1));
     });
 
   const pickerStyle = useAnimatedStyle(() => ({
     borderRadius: defaultPickerBorderRadius,
     transform: [
-      { translateX: clampedTranslateX.get() - pickerSize / 2 },
+      { translateX: clampedTranslateX.get() },
       { scale: scale.get() },
     ],
   }));
 
   const progressBarStyle = useAnimatedStyle(() => ({
-    width: clampedTranslateX.get(),
+    width: clampedTranslateX.get() + pickerSize / 2,
   }));
 
   return (
@@ -103,7 +105,7 @@ export const AnimatedSlider = React.memo(function AnimatedSlider({
             {
               height: pickerSize,
               top: -pickerSize / 2 + sliderHeight / 2,
-              boxShadow: "0px 2px 8px rgba(0, 0, 0, 0.15)",
+              boxShadow: "0px 3px 12px rgba(0, 0, 0, 0.13)",
             },
             styles.picker,
             pickerStyle,

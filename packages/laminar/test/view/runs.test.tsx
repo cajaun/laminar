@@ -445,6 +445,44 @@ describe("rendered run contracts", () => {
     expect(driveLayout.mock.calls.map(([width]) => width)).toEqual([260, 200]);
   });
 
+  test("RUN-REG-001 mounted reels restart from the value that the ticker showed", () => {
+    const element = (
+      value: string,
+      fromValue?: string,
+      handoff = 0,
+      className?: string
+    ) => (
+      <SlotsRun
+        className={className}
+        value={value}
+        fromValue={fromValue}
+        handoff={handoff}
+        motionRecipe={motionRecipe}
+        align="left"
+        fontSize={40}
+      />
+    );
+    const readReelOffset = (root: TestRenderer.ReactTestInstance) =>
+      root
+        .findAllByType(View)
+        .map((node) => StyleSheet.flatten(node.props.style)?.transform)
+        .filter(Array.isArray)[0][0].translateY;
+    let renderer!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      renderer = TestRenderer.create(element("$9"));
+    });
+    driveNumber.mockClear();
+
+    // the ticker already showed the final digit so nothing may roll
+    act(() => renderer.update(element("$3", "$3", 1)));
+    expect(driveNumber).not.toHaveBeenCalled();
+
+    // change the class to draw the reel again because the mock is not reactive
+    act(() => renderer.update(element("$4", "$3", 1, "amount")));
+    expect(readReelOffset(renderer.root)).toBe(-3 * 48);
+    expect(driveNumber).toHaveBeenCalledWith(4);
+  });
+
   test("RUN-REEL-001 ReelStep animates symbol and digit lanes inside the fitted viewport", () => {
     driveNumber.mockClear();
     driveLayout.mockClear();

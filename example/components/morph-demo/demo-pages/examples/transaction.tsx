@@ -163,7 +163,7 @@ const TransactionPreview = React.memo(function TransactionPreview({
         animationPreset="default"
         style={{
           color: colors.color,
-          fontFamily: "Sf-semibold",
+          fontWeight: "600",
           fontSize: 28,
         }}
       />

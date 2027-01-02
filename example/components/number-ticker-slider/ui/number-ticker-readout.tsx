@@ -18,7 +18,7 @@ export const NumberTickerReadout = React.memo(function NumberTickerReadout({
   isDark,
 }: NumberTickerReadoutProps) {
   const state = useCyclicValueStoreSnapshot(store);
-  const fontSize = Math.min(66, Math.max(48, width * 0.164));
+  const fontSize = Math.min(63, Math.max(46, width * 0.193));
 
   return (
     <MaskedView
@@ -28,6 +28,7 @@ export const NumberTickerReadout = React.memo(function NumberTickerReadout({
           collapsable={false}
           style={{
             width: "100%",
+            height: "100%",
             alignItems: "center",
             justifyContent: "center",
           }}
@@ -37,14 +38,15 @@ export const NumberTickerReadout = React.memo(function NumberTickerReadout({
             variant="number"
             numberMode="ticker"
             animationPreset="ticker"
-            fractionScale={0.66}
-            fontSize={70}
+            fractionScale={0.69}
+            fontSize={fontSize}
             autoSize
             align="center"
             containerStyle={{ alignSelf: "center" }}
             style={{
               color: "black",
-              fontFamily: "Sf-bold",
+              fontFamily: "OpenRunde-Bold",
+              letterSpacing: -1,
               textAlign: "center",
             }}
           />
@@ -55,10 +57,10 @@ export const NumberTickerReadout = React.memo(function NumberTickerReadout({
         colors={
           isDark
             ? ["#B4D2FF", "#A6AFFA", "#998DFF"]
-            : ["#0787F9", "#4187F7", "#8F83FF"]
+            : ["#3C88F7", "#608FF7", "#9695F8"]
         }
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
+        start={{ x: 0.1, y: 0.5 }}
+        end={{ x: 0.9, y: 0.5 }}
         style={{ width: "100%", height: "100%" }}
       />
     </MaskedView>

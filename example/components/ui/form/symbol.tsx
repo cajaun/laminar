@@ -134,7 +134,7 @@ export type { SFSymbol, SymbolWeight };
 const styles = StyleSheet.create({
   symbol: {},
   fallback: {
-    fontFamily: "Sf-semibold",
+    fontWeight: "600",
     lineHeight: 24,
     textAlign: "center",
   } satisfies TextStyle,

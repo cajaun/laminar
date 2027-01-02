@@ -1,7 +1,6 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import Animated, {
-  interpolateColor,
   type SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
@@ -56,31 +55,12 @@ const RangePill = React.memo(function RangePill({
     },
     [range, transitionFrom, transitionProgress, transitionTo],
   );
+  // switch the label at once and let only the circle animate
   const labelStyle = useAnimatedStyle(
-    () => {
-      const activeProgress =
-        range === transitionTo.value
-          ? transitionProgress.value
-          : range === transitionFrom.value
-            ? 1 - transitionProgress.value
-            : 0;
-
-      return {
-        color: interpolateColor(
-          activeProgress,
-          [0, 1],
-          [theme.secondary, theme.primary],
-        ),
-      };
-    },
-    [
-      range,
-      theme.primary,
-      theme.secondary,
-      transitionFrom,
-      transitionProgress,
-      transitionTo,
-    ],
+    () => ({
+      color: range === transitionTo.value ? theme.selectedLabel : theme.icon,
+    }),
+    [range, theme.icon, theme.selectedLabel, transitionTo],
   );
 
   return (
@@ -89,8 +69,7 @@ const RangePill = React.memo(function RangePill({
       accessibilityState={{ selected: index === selectedIndex }}
       hitSlop={8}
       onPress={() => onSelect(range, index)}
-      className="h-8.5 w-8.5 items-center justify-center rounded-full"
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+      className="h-[34px] w-[34px] items-center justify-center rounded-full"
     >
       <Animated.View
         pointerEvents="none"
@@ -98,7 +77,8 @@ const RangePill = React.memo(function RangePill({
         style={[{ backgroundColor: theme.selectedRange }, selectionStyle]}
       />
       <Animated.Text
-        className="font-sf-semibold text-[16px] leading-4.75"
+        allowFontScaling={false}
+        className="font-runde-bold text-[13px] leading-[19px]"
         style={labelStyle}
       >
         {range}
@@ -119,7 +99,7 @@ function PillsComponent({
 
   return (
     <View
-      className="flex-row items-center justify-between bg-transparent px-1"
+      className="flex-row items-center justify-between bg-transparent px-[4px]"
       style={width ? { width } : undefined}
       accessibilityRole="tablist"
     >

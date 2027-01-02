@@ -5,10 +5,11 @@ import { Laminar } from "react-native-laminar";
 import { PressableScale } from "@/shared/ui/pressable-scale";
 import { AnimatedSlider } from "@/components/animated-slider";
 import { useCyclicValueStoreSnapshot } from "@/components/morph-demo/use-demo-state";
+import { INITIAL_PROGRESS } from "../core/use-number-ticker-slider";
 import type { NumberTickerStore } from "../core/types";
 
-const DEPOSIT_FONT_SIZE = 36;
-const DEPOSIT_LINE_HEIGHT = 44;
+const DEPOSIT_FONT_SIZE = 31;
+const DEPOSIT_LINE_HEIGHT = 40;
 
 // subscribe here so dragging renders the amount and leaves the slider alone
 const DepositAmount = React.memo(function DepositAmount({
@@ -22,7 +23,7 @@ const DepositAmount = React.memo(function DepositAmount({
 
   return (
     <View
-      style={{ width: "100%", height: DEPOSIT_LINE_HEIGHT, marginTop: 4 }}
+      style={{ width: "100%", height: DEPOSIT_LINE_HEIGHT, marginTop: 6 }}
     >
       <Laminar
         text={value.deposit}
@@ -34,10 +35,9 @@ const DepositAmount = React.memo(function DepositAmount({
         containerStyle={{ alignSelf: "center" }}
         style={{
           color,
-          fontFamily: "Sf-bold",
+          fontFamily: "OpenRunde-Bold",
           fontSize: DEPOSIT_FONT_SIZE,
           lineHeight: DEPOSIT_LINE_HEIGHT,
-          fontVariant: ["tabular-nums"],
           textAlign: "center",
         }}
       />
@@ -66,7 +66,7 @@ export const InitialDeposit = React.memo(function InitialDeposit({
   accentColor,
   trackColor,
 }: InitialDepositProps) {
-  const pickerSize = 35;
+  const pickerSize = 32;
 
   return (
     <View
@@ -79,9 +79,9 @@ export const InitialDeposit = React.memo(function InitialDeposit({
       <Text
         style={{
           color: secondaryColor,
-          fontFamily: "Sf-semibold",
+          fontFamily: "OpenRunde-Semibold",
           fontSize: 16,
-          lineHeight: 22,
+          lineHeight: 23,
           textAlign: "center",
         }}
       >
@@ -91,23 +91,23 @@ export const InitialDeposit = React.memo(function InitialDeposit({
       <View style={{ width: "100%", marginTop: 34 }}>
         <AnimatedSlider
           progress={progress}
-          initialProgress={0}
+          initialProgress={INITIAL_PROGRESS}
           pickerSize={pickerSize}
           color={accentColor}
           trackColor={trackColor}
           style={{
-            width: Math.max(0, contentWidth - pickerSize),
+            width: contentWidth,
             height: 8,
-            marginHorizontal: pickerSize / 2,
           }}
         />
       </View>
       <PressableScale
         style={{
           width: "100%",
-          height: 52,
-          marginTop: 47,
-          borderRadius: 28,
+          height: 50,
+          marginTop: 46,
+          borderRadius: 25,
+          borderCurve: "continuous",
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: accentColor,
@@ -116,9 +116,9 @@ export const InitialDeposit = React.memo(function InitialDeposit({
         <Text
           style={{
             color: "#FFFFFF",
-            fontFamily: "Sf-bold",
-            fontSize: 22,
-            lineHeight: 28,
+            fontFamily: "OpenRunde-Bold",
+            fontSize: 19,
+            lineHeight: 26,
           }}
         >
           Add Money

@@ -54,6 +54,8 @@ const heightProbeStyle = {
 export type SlotsRunProps = {
   readonly value: string;
   readonly fromValue?: string;
+  // restart mounted reels from the previous value when this count changes
+  readonly handoff?: number;
   readonly motionRecipe: MotionRecipe;
   readonly align: LaminarAlign;
   readonly fontSize?: number;
@@ -75,6 +77,7 @@ export type SlotsRunProps = {
 export const SlotsRun = React.memo(function SlotsRun({
   value,
   fromValue,
+  handoff = 0,
   motionRecipe,
   align,
   fontSize,
@@ -219,6 +222,7 @@ export const SlotsRun = React.memo(function SlotsRun({
             initialDigit={lane.initialDigit}
             direction={direction}
             exitDirectionRef={exitDirectionRef}
+            handoff={fromValue === undefined ? 0 : handoff}
             // fitted digits rise into view at full opacity
             structureChanged={isAffected && !isFitted}
             animateIn={hasAnimated}

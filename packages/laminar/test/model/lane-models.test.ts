@@ -1,4 +1,8 @@
 import { splitDisplayUnits } from "../../src/model/display-units";
+import {
+  mergeDirectLanes,
+  readDirectValue,
+} from "../../src/model/direct-lanes";
 import { getReelDelta, wrapReelPosition } from "../../src/model/digit-reel";
 import { isEqualToDepth } from "../../src/model/equality";
 import { resolveRenderPlan } from "../../src/model/render-plan";
@@ -37,6 +41,49 @@ describe("style equality", () => {
   });
 });
 
+describe("direct lanes", () => {
+  const describeValue = (value: string) => {
+    const { lanes, frame } = readDirectValue(value);
+    return mergeDirectLanes([], [{ lanes, frame }]).map(
+      ({ key, symbol }) => `${key}=${symbol ?? frame.get(key)}`
+    );
+  };
+
+  test("DL-DT-001 names digits by their distance from the decimal point", () => {
+    expect(describeValue("$1,234.50")).toEqual([
+      "lead:0:$=$",
+      "integer:3=1",
+      "group:3:,=,",
+      "integer:2=2",
+      "integer:1=3",
+      "integer:0=4",
+      "point=.",
+      "fraction:1=5",
+      "fraction:2=0",
+    ]);
+  });
+
+  test("DL-DT-002 keeps the suffix apart from the digits", () => {
+    expect(describeValue("0%")).toEqual(["integer:0=0", "tail:0:%=%"]);
+    expect(describeValue("--")).toEqual(["lead:0:-=-", "lead:1:-=-"]);
+  });
+
+  test("DL-ST-001 adds new lanes in place and reuses a complete list", () => {
+    const short = mergeDirectLanes([], [readDirectValue("0%")]);
+    const long = mergeDirectLanes(short, [readDirectValue("30.90%")]);
+
+    expect(long.map(({ key }) => key)).toEqual([
+      "integer:1",
+      "integer:0",
+      "point",
+      "fraction:1",
+      "fraction:2",
+      "tail:0:%",
+    ]);
+    expect(mergeDirectLanes(long, [readDirectValue("4.48%")])).toBe(long);
+  });
+});
+
 describe("render plan", () => {
   const base = {
     variant: "text",
@@ -62,7 +109,7 @@ describe("render plan", () => {
 });
 
 describe("slot lanes", () => {
-  const describeLanes = (value: string, slotMode: "standard" | "reelStep", fromValue?: string) =>
+  const describeLanes = (value: string, slotMode: "standard" | "reelStep" | "input", fromValue?: string) =>
     getSlotLanes({ units: splitDisplayUnits(value), slotMode, leadLength: 1, fromValue }).map(
       ({ kind, initialDigit }) => [kind, initialDigit]
     );
@@ -83,6 +130,13 @@ describe("slot lanes", () => {
       ["separator", undefined],
       ["rising", 5],
       ["rising", undefined],
+    ]);
+  });
+
+  test("SL-DT-003 typed digits replace each other without a wheel", () => {
+    expect(describeLanes("$5", "input", "$0")).toEqual([
+      ["text", undefined],
+      ["rising", 0],
     ]);
   });
 });

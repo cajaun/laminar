@@ -34,6 +34,7 @@ jest.mock("react-native-reanimated", () => {
     },
     LinearTransition: layoutTransition,
     createAnimatedComponent: jest.fn((component: unknown) => component),
+    useAnimatedReaction: jest.fn(),
     useAnimatedProps: jest.fn((factory: () => unknown) => factory()),
     useAnimatedStyle: jest.fn((factory: () => unknown) => factory()),
     useSharedValue: jest.fn((value: unknown) =>

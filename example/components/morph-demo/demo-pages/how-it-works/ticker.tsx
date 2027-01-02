@@ -55,7 +55,7 @@ const TickerPreview = React.memo(function TickerPreview({
           containerStyle={previewContainerStyle}
           style={{
             color: theme.primary,
-            fontFamily: "Sf-semibold",
+            fontWeight: "600",
             fontSize: PREVIEW_FONT_SIZE,
             lineHeight: PREVIEW_HEIGHT,
             fontVariant: ["tabular-nums"],

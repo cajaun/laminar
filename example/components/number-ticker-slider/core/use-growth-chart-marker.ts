@@ -6,32 +6,28 @@ import {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { getGrowthY } from "./growth-curve";
+
+export const STEM_WIDTH = 11;
+// place the marker just before the ten year line
+const INITIAL_MARKER_PROGRESS = 0.317;
+const PRESSED_MARKER_SCALE = 1.2;
 
 export function useGrowthChartMarker(width: number, height: number) {
-  const markerProgress = useSharedValue(0.88);
-  const gestureStartProgress = useSharedValue(0.88);
-  const markerScale = useSharedValue(0.8);
+  const markerProgress = useSharedValue(INITIAL_MARKER_PROGRESS);
+  const gestureStartProgress = useSharedValue(INITIAL_MARKER_PROGRESS);
+  const markerScale = useSharedValue(1);
   const markerPoint = useDerivedValue(() => {
-    const t = markerProgress.get();
-    const inverseT = 1 - t;
+    const progress = markerProgress.get();
 
-    return {
-      x:
-        3 * inverseT * inverseT * t * (width * 0.3) +
-        3 * inverseT * t * t * (width * 0.7) +
-        t * t * t * width,
-      y:
-        inverseT * inverseT * inverseT * (height * 0.77) +
-        3 * inverseT * inverseT * t * (height * 0.69) +
-        3 * inverseT * t * t * (height * 0.55),
-    };
+    return { x: progress * width, y: getGrowthY(progress, height) };
   });
   const upperStemStyle = useAnimatedStyle(() => ({
-    left: markerPoint.get().x - 6,
+    left: markerPoint.get().x - STEM_WIDTH / 2,
     height: markerPoint.get().y,
   }));
   const lowerStemStyle = useAnimatedStyle(() => ({
-    left: markerPoint.get().x - 5,
+    left: markerPoint.get().x - STEM_WIDTH / 2,
     top: markerPoint.get().y,
     height: height - markerPoint.get().y,
   }));
@@ -44,7 +40,7 @@ export function useGrowthChartMarker(width: number, height: number) {
     .hitSlop(16)
     .onBegin(() => {
       gestureStartProgress.set(markerProgress.get());
-      markerScale.set(withSpring(1));
+      markerScale.set(withSpring(PRESSED_MARKER_SCALE));
     })
     .onUpdate((event) => {
       const horizontalDelta = event.translationX / width;
@@ -57,7 +53,7 @@ export function useGrowthChartMarker(width: number, height: number) {
       markerProgress.set(clamp(gestureStartProgress.get() + delta, 0.04, 0.96));
     })
     .onFinalize(() => {
-      markerScale.set(withSpring(0.8));
+      markerScale.set(withSpring(1));
     });
 
   return {

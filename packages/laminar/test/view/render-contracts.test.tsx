@@ -222,9 +222,13 @@ describe("render contracts", () => {
     expect(after.filter((next, index) => next !== before[index])).toHaveLength(2);
   });
 
-  test.each(["reelStep", "input"] as const)(
+  test.each([
+    // the first reel step digit always reuses the zero width
+    ["reelStep", "$5,324"],
+    ["input", "$4,321"],
+  ] as const)(
     "RC-PERF-003 %s shows known glyphs in one commit",
-    (slotMode) => {
+    (slotMode, next) => {
       const onRender = jest.fn();
       const element = (text: string) => (
         <React.Profiler id="laminar" onRender={onRender}>
@@ -234,8 +238,7 @@ describe("render contracts", () => {
       const renderer = mount(element("$1,234"));
       flushLayout(renderer);
       onRender.mockClear();
-      // the first digit always reuses the zero width
-      update(renderer, element("$5,324"));
+      update(renderer, element(next));
       flushLayout(renderer);
 
       expect(onRender).toHaveBeenCalledTimes(1);

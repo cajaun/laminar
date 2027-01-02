@@ -12,14 +12,30 @@ import {
   getTextMeasurementKey,
 } from "./model/text-measurement";
 import type { LaminarLeadingMap, MorphingTextProps } from "./types";
+import { DirectLaminar } from "./view/direct/direct-laminar";
 import { GlyphProbe, ValueProbe } from "./view/measurement-probe";
 import { MorphViewport } from "./view/morph-viewport";
 import { NumberRun } from "./view/number-run";
 import { NumericRunSwitch } from "./view/numeric-run-switch";
 import { TextRun } from "./view/text-run";
 
+// keep the live renderer apart because it never changes layout through react
+export const Laminar = React.memo(function Laminar(
+  props: Readonly<MorphingTextProps>
+) {
+  const usesSlots =
+    props.variant === "slots" ||
+    (props.variant === "number" && props.numberMode === "slots");
+
+  return usesSlots && props.slotMode === "direct" ? (
+    <DirectLaminar {...props} />
+  ) : (
+    <StandardLaminar {...props} />
+  );
+});
+
 // connect each content variant to the shared viewport and measurement flow
-export const Laminar = React.memo(function Laminar({
+const StandardLaminar = React.memo(function StandardLaminar({
   text,
   variant = "text",
   fontSize,
@@ -101,7 +117,13 @@ export const Laminar = React.memo(function Laminar({
         : undefined,
       leadingGap,
     });
-  const fitted = useFittedContent(value, flattenedStyle, styleKey, isFitted);
+  const fitted = useFittedContent(
+    value,
+    flattenedStyle,
+    styleKey,
+    isFitted,
+    slotMode === "reelStep"
+  );
 
   const measurement = shouldMeasure ? (
     <ValueProbe

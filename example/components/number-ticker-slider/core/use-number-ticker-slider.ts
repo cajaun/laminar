@@ -6,13 +6,19 @@ import {
   useDerivedValue,
   useSharedValue,
 } from "react-native-reanimated";
-import { numberTickerSliderValues } from "@/components/morph-demo/demo-data";
+import {
+  INITIAL_DEPOSIT_INDEX,
+  numberTickerSliderValues,
+} from "@/components/morph-demo/demo-data";
 import { useNumberTickerSliderDemoStore } from "@/components/morph-demo/use-demo-state";
 
+const initialIndex = INITIAL_DEPOSIT_INDEX;
+export const INITIAL_PROGRESS =
+  initialIndex / (numberTickerSliderValues.length - 1);
+
 export function useNumberTickerSlider() {
-  const initialIndex = 0;
   const store = useNumberTickerSliderDemoStore(initialIndex);
-  const progress = useSharedValue(0);
+  const progress = useSharedValue(INITIAL_PROGRESS);
   const sliderIndex = useDerivedValue(() =>
     Math.round(
       clamp(progress.get(), 0, 1) * (numberTickerSliderValues.length - 1),

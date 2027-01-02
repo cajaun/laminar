@@ -2,19 +2,19 @@ import { Text as RNText } from "react-native";
 import type { TextProps } from "react-native";
 
 interface FontProps extends TextProps {
-  weight?: keyof typeof sfFontFamilies;
+  weight?: keyof typeof fontWeights;
   color?: string;
   className?: string;
 }
 
-export const sfFontFamilies = {
-  black: "Sf-black",
-  bold: "Sf-bold",
-  semibold: "Sf-semibold",
-  medium: "Sf-medium",
-  regular: "Sf-regular",
-  light: "Sf-light",
-  thin: "Sf-thin",
+const fontWeights = {
+  black: "900",
+  bold: "700",
+  semibold: "600",
+  medium: "500",
+  regular: "400",
+  light: "300",
+  thin: "100",
 } as const;
 
 const typographyStyles = {
@@ -47,7 +47,7 @@ function createTypographyComponent(
         className={className}
         style={[
           {
-            fontFamily: sfFontFamilies[weight],
+            fontWeight: fontWeights[weight],
             ...(color ? { color } : {}),
             ...styleConfig,
           },

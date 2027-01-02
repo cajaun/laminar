@@ -6,6 +6,11 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 
+const PRESSED_SCALE = 1.4;
+const PRESS_SPRING = { duration: 200, dampingRatio: 0.9 } as const;
+// grow from the baseline so a pressed digit lifts up
+const pressOrigin = ["50%", "68%", 0] as const;
+
 type InputButtonProps = {
   readonly children?: React.ReactNode;
   readonly style?: StyleProp<ViewStyle>;
@@ -30,10 +35,10 @@ export const InputButton = React.memo(function InputButton({
       onLongPress={onLongPress}
       onPress={onPress}
       onPressIn={() => {
-        scale.value = withSpring(1.5);
+        scale.value = withSpring(PRESSED_SCALE, PRESS_SPRING);
       }}
       onPressOut={() => {
-        scale.value = withSpring(1);
+        scale.value = withSpring(1, PRESS_SPRING);
       }}
       style={style}
     >
@@ -43,6 +48,7 @@ export const InputButton = React.memo(function InputButton({
             flex: 1,
             alignItems: "center",
             justifyContent: "center",
+            transformOrigin: [...pressOrigin],
           },
           animatedStyle,
         ]}

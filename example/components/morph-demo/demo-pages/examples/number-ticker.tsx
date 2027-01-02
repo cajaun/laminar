@@ -37,7 +37,7 @@ const NumberTickerPreview = React.memo(function NumberTickerPreview({
         containerStyle={{ alignSelf: "center" }}
         style={{
           color: theme.primary,
-          fontFamily: "Sf-semibold",
+          fontWeight: "600",
           fontSize: 64,
           textAlign: "center",
         }}

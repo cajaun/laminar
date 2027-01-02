@@ -1,8 +1,8 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SymbolView } from "expo-symbols";
-import { useDemoTheme } from "@/components/morph-demo/demo-theme";
 import { InputButton } from "./input-button";
+import { SEND_COLORS } from "./theme";
 
 const items = [
   { label: 1 },
@@ -32,8 +32,6 @@ export const ButtonsGrid = React.memo(function ButtonsGrid({
   onReset,
   onBackspace,
 }: ButtonsGridProps) {
-  const theme = useDemoTheme();
-
   return (
     <View style={styles.container}>
       {items.map(({ label }) => {
@@ -64,23 +62,24 @@ export const ButtonsGrid = React.memo(function ButtonsGrid({
           >
             {typeof label === "number" ? (
               <Text
-                className="font-sf-bold text-center text-[30px]"
-                style={{ color: theme.primary }}
+                className="font-runde-semibold text-center text-[24px] leading-8"
+                style={{ color: SEND_COLORS.primary }}
               >
                 {label}
               </Text>
             ) : label === "." ? (
               <Text
-                className="font-sf-bold text-center text-[30px]"
-                style={{ color: theme.primary }}
+                className="font-runde-semibold text-center text-[24px] leading-8"
+                style={{ color: SEND_COLORS.primary }}
               >
                 .
               </Text>
             ) : (
               <SymbolView
                 name="chevron.backward"
-                size={24}
-                tintColor={theme.primary}
+                weight="bold"
+                size={18}
+                tintColor={SEND_COLORS.primary}
               />
             )}
           </InputButton>
@@ -95,13 +94,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 12,
+    marginTop: 21,
+    marginBottom: 17,
   },
   input: {
     alignItems: "center",
-    height: 52,
+    height: 63,
     justifyContent: "center",
-    width: "30%",
+    width: "33.33%",
   },
 });
